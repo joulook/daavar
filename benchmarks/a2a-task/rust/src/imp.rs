@@ -438,7 +438,7 @@ impl Server {
 /// The server's receive loop. Ending it belongs to the harness, not to a2a-rs: `Shutdown` from the
 /// client is recorded; once it is recorded and no cancel callback is still unanswered, the server
 /// forwards `Shutdown` to the executor and returns. Until then every message is handled as usual.
-fn server(client: ThreadId, exec: ThreadId) {
+fn server(client: ThreadId, _sub: Option<ThreadId>, exec: ThreadId) {
     let mut shutdown = false;
     let mut s = Server {
         client,
@@ -485,6 +485,10 @@ fn server(client: ThreadId, exec: ThreadId) {
             ToServer::Canceled { task } => {
                 assert_eq!(task, T1);
                 s.canceled()
+            }
+            // Experiment 4's messages (columns A-D) are not handled here: column `Old` only.
+            m @ (ToServer::Subscribe { .. } | ToServer::Disconnect { .. } | ToServer::End | ToServer::Tap { .. }) => {
+                panic!("server: unexpected {m:?} (column Old only)")
             }
         }
         if shutdown && s.pending.is_none() {

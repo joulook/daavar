@@ -23,6 +23,15 @@ import java.util.List;
  * else (messages, roles, client, executors, store, blocking/cancel/get paths) is {@link A2ATask} verbatim; the line
  * citations without a prime refer to f40664f8, as there.
  *
+ * <p>Experiment 4 (columns A-D): the subscribe, the stream close and the end of the subscriber are those of
+ * a2a-java {@code 369ee86771f561c4596ab7c22e3bccb3415c301e}, whose request handler, event bus and queues equal the
+ * patched source above. Citations marked {@code @369ee867} refer to that commit; the JSON-RPC route is
+ * {@code reference/jsonrpc/.../A2AServerRoutes} (RT) and the SSE writer
+ * {@code reference/common/.../SseResponseWriter} (SRW); {@code InMemoryQueueManager} is IQM and {@code AsyncUtils}
+ * AU. The subscribe takes two steps: {@code ?Subscribe} reads the store and answers (refusal, or the snapshot and a
+ * {@code Tap} to the server itself), and {@code ?Tap} attaches the stream's child to the queue. An event published
+ * between the two steps reaches the new stream neither in the snapshot nor in the stream.
+ *
  * <p>Source: a2aproject/a2a-java at {@code f40664f85f61d232fc794dfe9b7cdc8557bcd7b8},
  * {@code server-common/src/main/java/org/a2aproject/sdk/server/}: {@code requesthandlers/DefaultRequestHandler}
  * (DRH), {@code events/MainEventBusProcessor} (MEBP), {@code events/EventQueue} (EQ),
@@ -60,6 +69,16 @@ import java.util.List;
  * executor {@code execB}. Visible: {@code client}, {@code serverA}, {@code serverB}.
  * {@code impl2g,<a|b|n>} is the same with the gated delegation contract: execA sends its cancel to B
  * only after B's stream has shown {@code Status{Working}}.
+ *
+ * <p>Experiment 4, {@code impl,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]}: column A-D adds a
+ * visible subscriber {@code sub} next to {@code client} and {@code server} (no {@code recancel}); {@code part-*}
+ * (with {@code n} only) fixes the executor's first choice ({@code msg} the Message, {@code tasks} a task with
+ * {@code Submit} first, {@code taskw} a task with {@code Working} first) and {@code done-*} (with {@code part-tasks}
+ * or {@code part-taskw} only) its {@code Completed}-at-once choice. Every other form is column {@code Old} (no
+ * {@code sub}). The client of these columns is {@link #client4}, the subscriber {@link #sub}; both mirror the Rust
+ * twin's {@code env.rs} event for event. Requests 5 and 6 are {@code sub}'s, every other request the client's. The
+ * server ends once it has the client's {@code Shutdown} and {@code sub}'s {@code End} and every cancel callback is
+ * answered.
  *
  * <p>Termination (no daemons, no messages from main): the client's last send is {@code Shutdown};
  * the server records it and, once every cancel callback it sent has been answered by a
@@ -159,6 +178,51 @@ public final class A2ATaskFixed implements MpProgram {
     @Tag("CancelCb")
     public record CancelCb(String task) implements MpMessage {}
 
+    // ---- experiment 4 (columns A-D only) ----
+
+    /** The code of a refused subscribe ({@code SubErr}). */
+    public enum SubCode { TaskNotFound, UnsupportedOperation, Other }
+
+    /** Subscribe to the task's updates (from {@code sub}; request 5, or 6 in column C). */
+    @Tag("Subscribe")
+    public record Subscribe(int req, String task) implements MpMessage {}
+
+    /** Close the stream of request {@code req} (from {@code client}, request 1, or {@code sub}, request 5); no answer. */
+    @Tag("Disconnect")
+    public record Disconnect(int req) implements MpMessage {}
+
+    /** The subscriber's last message (its counterpart of the client's {@code Shutdown}). */
+    @Tag("End")
+    public record End() implements MpMessage {}
+
+    /**
+     * The server's message to itself (fifo): the attach step of an accepted {@code Subscribe{req,..}}, sent last in
+     * the step that took that {@code Subscribe}, after {@code TaskItem{req,..}}; the stream is active from its receive.
+     */
+    @Tag("Tap")
+    public record Tap(int req) implements MpMessage {}
+
+    /** The refusal of a {@code Subscribe} of request {@code req}: no stream follows. */
+    @Tag("SubErr")
+    public record SubErr(int req, SubCode code) implements MpMessage {}
+
+    /** From the client to the subscriber: the first response to request 1 was a stream item of the task. */
+    @Tag("Go")
+    public record Go(String task) implements MpMessage {}
+
+    /** From the client to the subscriber: the first response to request 1 was not a task item. */
+    @Tag("NoGo")
+    public record NoGo() implements MpMessage {}
+
+    /** Experiment 4's column: {@code Old} no subscriber (experiments 1-3, delegation); {@code A}-{@code D} with one. */
+    private enum Column { Old, A, B, C, D }
+
+    /** The split of a column by the executor's first choice: none, the Message, a task {@code Submit} first, a task {@code Working} first. */
+    private enum Part { All, Msg, TaskS, TaskW }
+
+    /** The secondary split: {@code Completed} at once ({@code Yes}) or {@code Working} first ({@code No}); none. */
+    private enum Done { Any, Yes, No }
+
     private static final CommunicationModel M = CommunicationModel.P2P;
     private static final String T1 = "t1";
 
@@ -185,9 +249,16 @@ public final class A2ATaskFixed implements MpProgram {
     private final int bCont;
     /** The variant and option fields, for the export header's size. */
     private final String sizeName;
+    /** Experiment 4's column ({@code Old}: no subscriber). */
+    private final Column column;
+    /** Columns A-D only: the executor's first {@code call_llm} choice fixed in advance (split). */
+    private final Part part;
+    /** With {@code part} {@code TaskS} or {@code TaskW} only: the {@code Completed}-at-once choice fixed. */
+    private final Done done;
 
     /** The usage text of the constructor's arguments (MpLauncher's {@code Class:args} form). */
-    public static final String USAGE = "usage: bench.a2a_task.A2ATaskFixed:<impl|impl2|impl2g>,<a|b|n>[,recancel|local|deleg|delegmsg|delegtask[-<s|w>[<c|w>]]]";
+    public static final String USAGE = "usage: bench.a2a_task.A2ATaskFixed:<impl|impl2|impl2g>,<a|b|n>[,recancel|local|deleg|delegmsg|delegtask[-<s|w>[<c|w>]]]"
+            + " or <impl>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]] (part-* with n only, done-* with part-tasks or part-taskw only)";
 
     /** A bad argument: the reason and the usage text; MpLauncher reports it with exit 2. */
     private static IllegalArgumentException bad(String why) {
@@ -201,6 +272,71 @@ public final class A2ATaskFixed implements MpProgram {
      *     {@code delegmsg}, {@code delegtask[-<s|w>[<c|w>]]}
      */
     public A2ATaskFixed(String... args) {
+        // Experiment 4: a third field col-* selects a column; then optionally part-*, done-*.
+        Column col = Column.Old;
+        if (args.length > 2) {
+            col = switch (args[2].trim()) {
+                case "col-a" -> Column.A;
+                case "col-b" -> Column.B;
+                case "col-c" -> Column.C;
+                case "col-d" -> Column.D;
+                default -> Column.Old;
+            };
+        }
+        this.column = col;
+        if (col != Column.Old) {
+            if (args.length > 5) {
+                throw bad("expected at most 5 arguments, got " + args.length);
+            }
+            if (!args[0].trim().equals("impl")) {
+                throw bad(args[2].trim() + " runs with impl only");
+            }
+            String v = args[1].trim();
+            if (!(v.equals("a") || v.equals("b") || v.equals("n"))) {
+                throw bad("variant must be a, b or n, was " + args[1]);
+            }
+            Part pt = Part.All;
+            if (args.length > 3) {
+                pt = switch (args[3].trim()) {
+                    case "part-msg" -> Part.Msg;
+                    case "part-tasks" -> Part.TaskS;
+                    case "part-taskw" -> Part.TaskW;
+                    default -> throw bad("unknown option " + args[3].trim());
+                };
+            }
+            Done dn = Done.Any;
+            if (args.length > 4) {
+                dn = switch (args[4].trim()) {
+                    case "done-yes" -> Done.Yes;
+                    case "done-no" -> Done.No;
+                    default -> throw bad("unknown option " + args[4].trim());
+                };
+            }
+            if (pt != Part.All && !v.equals("n")) {
+                throw bad(args[3].trim() + " splits the executor n only");
+            }
+            if (dn != Done.Any && pt == Part.Msg) {
+                throw bad(args[4].trim() + " splits part-tasks or part-taskw only");
+            }
+            this.part = pt;
+            this.done = dn;
+            this.llm = v.equals("n");
+            this.submitFirst = !v.equals("b");
+            this.delegation = false;
+            this.gated = false;
+            this.recancel = false;
+            this.split = 0;
+            this.bKind = 0;
+            this.bCont = 0;
+            List<String> rest = new ArrayList<>();
+            for (int i = 2; i < args.length; i++) {
+                rest.add(args[i].trim());
+            }
+            this.sizeName = v + "-" + String.join("-", rest);
+            return;
+        }
+        this.part = Part.All;
+        this.done = Done.Any;
         if (args.length < 2 || args.length > 3) {
             throw bad("expected 2 or 3 arguments, got " + args.length);
         }
@@ -295,6 +431,9 @@ public final class A2ATaskFixed implements MpProgram {
 
     @Override
     public List<String> rolesInSpawnOrder() {
+        if (column != Column.Old) {
+            return List.of("server", "exec", "sub", "client");
+        }
         return delegation
                 ? List.of("serverA", "execA", "client", "serverB", "execB")
                 : List.of("server", "exec", "client");
@@ -302,6 +441,9 @@ public final class A2ATaskFixed implements MpProgram {
 
     @Override
     public List<String> visibleRoles() {
+        if (column != Column.Old) {
+            return List.of("client", "server", "sub");
+        }
         return delegation ? List.of("client", "serverA", "serverB") : List.of("client", "server");
     }
 
@@ -315,13 +457,17 @@ public final class A2ATaskFixed implements MpProgram {
             launch2();
             return;
         }
+        if (column != Column.Old) {
+            launch4();
+            return;
+        }
         MpProcess.Pending server = MpProcess.create("server");
         MpProcess.Pending exec = MpProcess.create("exec");
         MpProcess.Pending client = MpProcess.create("client");
         Tid s = server.tid();
         Tid e = exec.tid();
         Tid c = client.tid();
-        MpProcess.Handle hs = server.start(() -> new Server(c, e).run());
+        MpProcess.Handle hs = server.start(() -> new Server(c, null, e).run());
         MpProcess.Handle he = exec.start(() -> exec(s, Fixed.NONE));
         MpProcess.Handle hc = client.start(() -> client(s));
         hs.await();
@@ -353,10 +499,10 @@ public final class A2ATaskFixed implements MpProgram {
         Tid b = serverB.tid();
         Tid eb = execB.tid();
         List<MpProcess.Handle> hs = List.of(
-                serverA.start(() -> new Server(c, ea).run()),
+                serverA.start(() -> new Server(c, null, ea).run()),
                 execA.start(() -> execA(a, b)),
                 client.start(() -> client(a)),
-                serverB.start(() -> new Server(ea, eb).run()),
+                serverB.start(() -> new Server(ea, null, eb).run()),
                 execB.start(() -> exec(b, bFixed())));
         for (MpProcess.Handle h : hs) {
             h.await();
@@ -461,6 +607,147 @@ public final class A2ATaskFixed implements MpProgram {
         }
     }
 
+    // ---------------------------------------------------------------- experiment 4 wiring
+
+    /**
+     * Columns A-D. The Rust twin's server thread spawns {@code exec}, then {@code sub}, then {@code client}; here main
+     * creates the four processes in that order, then starts them and waits for them (JMC's export requires main to
+     * create every process; spawn order is not observed). The server is passed {@code sub}'s id.
+     */
+    private void launch4() {
+        MpProcess.Pending server = MpProcess.create("server");
+        MpProcess.Pending exec = MpProcess.create("exec");
+        MpProcess.Pending sub = MpProcess.create("sub");
+        MpProcess.Pending client = MpProcess.create("client");
+        Tid s = server.tid();
+        Tid e = exec.tid();
+        Tid b = sub.tid();
+        Tid c = client.tid();
+        Column col = column;
+        List<MpProcess.Handle> hs = List.of(
+                server.start(() -> new Server(c, b, e).run()),
+                exec.start(() -> exec(s, fixedOf())),
+                sub.start(() -> sub(s, col)),
+                client.start(() -> client4(s, b, col)));
+        for (MpProcess.Handle h : hs) {
+            h.await();
+        }
+    }
+
+    /** The executor's choices fixed by {@code part} and {@code done}. */
+    private Fixed fixedOf() {
+        int message = switch (part) {
+            case All -> 0;
+            case Msg -> 1;
+            case TaskS, TaskW -> 2;
+        };
+        int submit = switch (part) {
+            case All, Msg -> 0;
+            case TaskS -> 1;
+            case TaskW -> 2;
+        };
+        int complete = switch (done) {
+            case Any -> 0;
+            case Yes -> 1;
+            case No -> 2;
+        };
+        return new Fixed(message, submit, complete);
+    }
+
+    /**
+     * The client of columns A-D (no {@code recancel}). {@code !SendStream{1}}; its first response (read by the same
+     * loop body as every later one) decides the message to {@code sub}: {@code TaskItem{1}} or {@code Status{1}}:
+     * {@code !Go{t1}}; anything else ({@code MessageItem{1}}, {@code Err{1}}, {@code StreamClose{1}}): {@code !NoGo};
+     * exactly one of the two, sent before the response is handled (so a first {@code Status{1,t1,Working,false}} sends
+     * {@code Go} and then the cancel). Column D: neither. Columns A, C, D: then the loop of {@link #client} (one
+     * {@code Cancel{2}} on the first {@code Status{1,t1,Working,false}} while the stream is open; it ends once the
+     * stream closed and a sent cancel was answered). Column B: {@code !Disconnect{1}} right after {@code Go}/{@code
+     * NoGo}; no cancel, no loop. Then {@code !Get{3}}, wait for any answer with request 3, discarding everything else
+     * read meanwhile, and {@code !Shutdown}.
+     */
+    private static void client4(Tid server, Tid sub, Column column) {
+        Channel.send(M, server, new SendStream(1));
+        boolean canc = false;
+        boolean answered = false;
+        boolean closed = false;
+        boolean first = column != Column.D;
+        while (!(closed && (!canc || answered))) {
+            MpMessage m = Channel.recv(M);
+            if (first) {
+                first = false;
+                if (m instanceof TaskItem ti && ti.req() == 1 || m instanceof Status st && st.req() == 1) {
+                    Channel.send(M, sub, new Go(T1));
+                } else {
+                    Channel.send(M, sub, new NoGo());
+                }
+            }
+            if (column == Column.B) {
+                Channel.send(M, server, new Disconnect(1));
+                break;
+            }
+            if (m instanceof Status st && st.req() == 1 && st.state() == State.Working && !st.fin()
+                    && !canc && !closed) {
+                Channel.send(M, server, new Cancel(2, T1));
+                canc = true;
+            } else if (m instanceof StreamClose sc && sc.req() == 1) {
+                closed = true;
+            } else if (reqOf(m) == 2) {
+                answered = true;
+            }
+        }
+        Channel.send(M, server, new Get(3, T1));
+        while (reqOf(Channel.recv(M)) != 3) {
+            // other requests' messages are consumed
+        }
+        Channel.send(M, server, new Shutdown());
+    }
+
+    /** Columns A, B, C: reads until {@code Go{task}} (that task) or {@code NoGo} ({@code t1}); column D: {@code t1}. */
+    private static String subTask(Column column) {
+        if (column == Column.D) {
+            return T1;
+        }
+        while (true) {
+            MpMessage m = Channel.recv(M);
+            if (m instanceof Go g) {
+                return g.task();
+            } else if (m instanceof NoGo) {
+                return T1;
+            }
+        }
+    }
+
+    /**
+     * The subscriber of columns A-D. Columns A, B, C: read until {@code Go{task}} or {@code NoGo} (on {@code NoGo}
+     * the task is {@code t1}: it subscribes anyway). Column D: no wait, the task is {@code t1}.
+     * {@code !Subscribe{5,task}}; columns A, B, D: read until {@code StreamClose{5}} or {@code SubErr{5}} (an
+     * {@code Err{5}} is an item: read on); {@code !End}. Column C: a first response {@code SubErr{5}}: {@code !End};
+     * any other first response: {@code !Disconnect{5}}, at once {@code !Subscribe{6,task}}, read until
+     * {@code StreamClose{6}} or {@code SubErr{6}}, discarding stream-5 leftovers; {@code !End}.
+     */
+    private static void sub(Tid server, Column column) {
+        String task = subTask(column);
+        Channel.send(M, server, new Subscribe(5, task));
+        int req = 5;
+        if (column == Column.C) {
+            MpMessage m = Channel.recv(M);
+            if (m instanceof SubErr se && se.req() == 5) {
+                Channel.send(M, server, new End());
+                return;
+            }
+            Channel.send(M, server, new Disconnect(5));
+            Channel.send(M, server, new Subscribe(6, task));
+            req = 6;
+        }
+        while (true) {
+            MpMessage m = Channel.recv(M);
+            if (m instanceof StreamClose sc && sc.req() == req || m instanceof SubErr se && se.req() == req) {
+                break;
+            }
+        }
+        Channel.send(M, server, new End());
+    }
+
     // ---------------------------------------------------------------- client
 
     /** The request a client-bound message answers or belongs to (executor messages: 0). */
@@ -481,7 +768,10 @@ public final class A2ATaskFixed implements MpProgram {
             return x.req();
         } else if (m instanceof Err x) {
             return x.req();
-        } else if (m instanceof Exec || m instanceof CancelCb || m instanceof Shutdown) {
+        } else if (m instanceof SubErr x) {
+            return x.req();
+        } else if (m instanceof Exec || m instanceof CancelCb || m instanceof Shutdown
+                || m instanceof Go || m instanceof NoGo) {
             return 0;
         }
         throw new IllegalStateException("unexpected " + m);
@@ -663,6 +953,12 @@ public final class A2ATaskFixed implements MpProgram {
         State initialTask;
         /** Fix, DRH' 1254, 1263-1264: stream only, the first event has passed the prepending operator. */
         boolean firstEventSeen;
+        /**
+         * The client closed this stream's connection: nothing more is written to it (SRW 84-88 @369ee867). The child
+         * itself stays: a send stream's consumer stops at its next poll without closing it (EC 107-112 @369ee867); a
+         * subscribe stream's consumer keeps reading and closes it at a final event (EC 278-280 @369ee867).
+         */
+        boolean disconnected;
 
         Child(boolean stream, int req) {
             this.stream = stream;
@@ -672,7 +968,32 @@ public final class A2ATaskFixed implements MpProgram {
 
     private final class Server {
         private final Tid client;
+        /** The subscriber (columns A-D), or null: requests 5 and 6 are its, every other request the client's. */
+        private final Tid sub;
         private final Tid exec;
+
+        /** This server, the receiver of its own {@code Tap}s (set at the start of {@link #run}). */
+        private Tid self;
+
+        /**
+         * Columns A-D: the streams of requests 1, 5 and 6 by request, each child from its creation: the send
+         * stream's from {@code ?SendStream}, a subscribe stream's from its accepting {@code ?Subscribe} (pending,
+         * not yet in {@link #children}, until its {@code ?Tap}).
+         */
+        private final java.util.Map<Integer, Child> streams = new java.util.HashMap<>();
+
+        /** Subscribe streams accepted and not yet tapped (their {@code Tap} sent and not yet received). */
+        private final java.util.Set<Integer> pending = new java.util.HashSet<>();
+
+        /**
+         * The task's original main queue has closed and left the queue map: its last child closed while the task
+         * was final (EQ 767-801, IQM 190-211 @369ee867). The executor keeps submitting to that queue (EQ 678), so
+         * a child tapped after this hangs on a fresh queue nobody writes to (IQM 82-83, DRH 1372 @369ee867).
+         */
+        private boolean mainClosed;
+
+        /** {@code End} from the subscriber has been received (harness protocol). */
+        private boolean end;
 
         /** {@code InMemoryTaskStore}: the stored state of {@code t1}, or null when absent. */
         private State stored;
@@ -686,13 +1007,17 @@ public final class A2ATaskFixed implements MpProgram {
         /** Cancel callbacks sent and not yet answered by a {@code Canceled}. */
         private int callbacksOutstanding;
 
-        Server(Tid client, Tid exec) {
+        Server(Tid client, Tid sub, Tid exec) {
             this.client = client;
+            this.sub = sub;
             this.exec = exec;
         }
 
         void run() {
-            while (!(shutdown && callbacksOutstanding == 0)) {
+            if (sub != null) {
+                self = MpProcess.self();
+            }
+            while (!(shutdown && callbacksOutstanding == 0 && (sub == null || end) && pending.isEmpty())) {
                 MpMessage m = Channel.recv(M);
                 if (m instanceof Shutdown) {
                     shutdown = true;
@@ -714,6 +1039,14 @@ public final class A2ATaskFixed implements MpProgram {
                     processEvent(Event.status(State.Canceled));
                     cancelCallbackReturned();
                     callbacksOutstanding--;
+                } else if (m instanceof Subscribe r) {
+                    onSubscribeToTask(r);
+                } else if (m instanceof Tap r) {
+                    onTap(r);
+                } else if (m instanceof Disconnect r) {
+                    onDisconnect(r);
+                } else if (m instanceof End) {
+                    end = true;
                 }
                 flush();
             }
@@ -727,22 +1060,23 @@ public final class A2ATaskFixed implements MpProgram {
         private void flush() {
             List<List<MpMessage>> lanes = new ArrayList<>();
             for (Child ch : children) {
-                if (!ch.out.isEmpty()) {
+                if (!ch.out.isEmpty() && !ch.disconnected) {
                     lanes.add(new ArrayList<>(ch.out));
-                    ch.out.clear();
                 }
+                ch.out.clear();
             }
             for (Child ch : retired) {
-                if (!ch.out.isEmpty()) {
+                if (!ch.out.isEmpty() && !ch.disconnected) {
                     lanes.add(new ArrayList<>(ch.out));
-                    ch.out.clear();
                 }
+                ch.out.clear();
             }
             retired.clear();
             while (!lanes.isEmpty()) {
                 int i = lanes.size() == 1 ? 0 : Nondet.chooseIndex(lanes.size());
                 List<MpMessage> lane = lanes.get(i);
-                Channel.send(M, client, lane.remove(0));
+                MpMessage out = lane.remove(0);
+                Channel.send(M, to(reqOf(out)), out);
                 if (lane.isEmpty()) {
                     lanes.remove(i);
                 }
@@ -752,6 +1086,78 @@ public final class A2ATaskFixed implements MpProgram {
         /** Closed children whose last outputs are still to be sent in this step. */
         private final List<Child> retired = new ArrayList<>();
 
+        /** The harness's routing: requests 5 and 6 to the subscriber, every other request to the client. */
+        private Tid to(int req) {
+            return (req == 5 || req == 6) && sub != null ? sub : client;
+        }
+
+        /**
+         * DRH 1342-1387 @369ee867, up to the tap. The route's check (RT 559 calling DRH 1705-1724) reads the store:
+         * absent, {@code TaskNotFoundError} (1715-1717); final, {@code UnsupportedOperationError} (1719-1723); both
+         * answered as a plain error response with no stream and no tap. The later reads (JH 419, DRH 1346-1360) see
+         * the same state in this step. Otherwise the snapshot is the stored state (DRH 1346), the first item of the
+         * stream (DRH 1383-1386, AU 124-129), here sent in this step; then the server's {@code Tap} to itself. The
+         * child is not yet tapped: that is {@link #onTap}. The source emits the snapshot only after the tap, when the
+         * SSE writer subscribes (RT 571, 393; SRW 76); no item of the window reaches the stream there, so the
+         * subscriber reads the same items.
+         */
+        private void onSubscribeToTask(Subscribe r) {
+            if (stored == null) {
+                // a2a-java: TaskNotFoundError; also on the Message-only path, which stores no task (TM 162-171)
+                Channel.send(M, to(r.req()), new SubErr(r.req(), SubCode.TaskNotFound));
+                return;
+            }
+            if (isFinal(stored)) {
+                // a2a-java: UnsupportedOperationError
+                Channel.send(M, to(r.req()), new SubErr(r.req(), SubCode.UnsupportedOperation));
+                return;
+            }
+            Child ch = new Child(true, r.req());
+            // A subscribe stream does not pass the fix's prepending operator (onMessageSendStream only).
+            ch.firstEventSeen = true;
+            streams.put(r.req(), ch);
+            pending.add(r.req());
+            Channel.send(M, to(r.req()), new TaskItem(r.req(), T1, stored));
+            Channel.send(M, self, new Tap(r.req()));
+        }
+
+        /**
+         * DRH 1365-1373 @369ee867: {@code queueManager.tap} (IQM 82-83: a map lookup, then EQ 568-570, the child
+         * appended to the main queue's children); with no queue in the map, {@code createOrTap} (DRH 1372) makes a
+         * fresh one. The tap is unconditional: also for a stream disconnected while pending and for a task that
+         * reached a terminal state since the snapshot. From the next step on, events reach the child (EQ 814).
+         * A child on a fresh queue receives nothing ever: the executor's emitter is bound to the original queue
+         * (EQ 678). Nothing is sent in this step (the snapshot went out at {@code ?Subscribe}).
+         */
+        private void onTap(Tap r) {
+            pending.remove(r.req());
+            Child ch = streams.get(r.req());
+            if (!mainClosed) {
+                children.add(ch);
+            }
+            // else: on a fresh queue, outside the distribution; the subscribe consumer polls forever.
+        }
+
+        /**
+         * SRW 84-88 @369ee867, the connection's close: the consumer-cancel callback, then {@code subscription.cancel()},
+         * which stops at the transport's tube (JH 784-825). The send stream's callback stops its consumer at its next
+         * poll without closing the child (DRH 1119, EC 107-112); the subscribe stream sets no callback (SCC 170-173),
+         * so its consumer keeps reading and closes the child at a final event (EC 278-280). Either way nothing more is
+         * written to that stream; the main queue, the other streams, the executor and the task are untouched. A
+         * stream disconnected while pending is still tapped ({@link #onTap}). On a closed stream, nothing.
+         */
+        private void onDisconnect(Disconnect r) {
+            Child ch = streams.get(r.req());
+            if (ch == null || ch.closed || ch.consumerDone) {
+                // no stream, or its StreamClose already went out (or its consumer stopped): nothing changes
+                return;
+            }
+            ch.disconnected = true;
+            if (r.req() == 1) {
+                ch.consumerDone = true;
+            }
+        }
+
         /**
          * DRH 1022-1185: no task is stored; TM creates it from the executor's first event (TM 70-85
          * for a snapshot, 241-256 for a status update). The stream's child is tapped (DRH 1045) before
@@ -760,6 +1166,7 @@ public final class A2ATaskFixed implements MpProgram {
          */
         private void onMessageSendStream(SendStream r) {
             Child ch = new Child(true, r.req());
+            streams.put(r.req(), ch);
             // Fix, DRH' 1065-1070: initialTask = mss.task() if the request names a stored task, else a new
             // Task{SUBMITTED, history=[message]}. SendStream carries no task id, so mss.task() is null and the
             // baseline is SUBMITTED (the store holds the state only: no history, no timestamp).
@@ -850,6 +1257,11 @@ public final class A2ATaskFixed implements MpProgram {
         private void retireIfClosed(Child child) {
             if (child.closed && children.remove(child)) {
                 retired.add(child);
+                // EQ 767-801 @369ee867: the last child closing while the task is final closes the main queue,
+                // whose close callback removes it from the map (IQM 190-211).
+                if (children.isEmpty() && stored != null && isFinal(stored)) {
+                    mainClosed = true;
+                }
             }
         }
 

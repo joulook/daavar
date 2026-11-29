@@ -32,6 +32,22 @@
 //! (`handler.rs:1297`). The step that answers a cancel therefore sends the answer at a
 //! nondeterministic position among that step's stream items (before, between or after them); the
 //! stream items keep their own order.
+//!
+//! Experiment 4 (columns A-D: `sub` is spawned, the server is passed `Some(sub)`; MAP-rust.md §11
+//! and §11.9): the same server at a2a-rs `6fe8e56f7d524894e49b45a9edf212f7cc8b0367` (main
+//! `aa379802` + PR #587), where the two fixes above are in main. Citations of that pin are written
+//! `h:N` (`a2a-server/src/handler.rs` at `6fe8e56f`); every `handler.rs:N` above stays the old
+//! pin's. Added there, in columns A-D only: the subscriber's streams 5 and 6 (`subscribe_to_task`,
+//! `h:1439-1477`), each a receiver of the execution's broadcast (`h:67-71`, `h:526-583`) that every
+//! publish reaches (rows SB1-SB5, DC1/DC2, EN, RL, TP of the map); routing by request (5 and 6 to
+//! `sub`, every other request to `client`); the two-step subscribe of §11.9: an accepted
+//! `Subscribe{r}` attaches stream r in its own step (the receiver exists before the snapshot is
+//! read, `h:68-70`) and sends `Tap{r}` to the server itself last; `?Tap{r}` does nothing else
+//! (the `early` branch, E, in every execution); the publish guard (`h:82-88`, nothing after a
+//! terminal snapshot; unreachable here); and the order of one step's sends across streams: every
+//! interleaving that keeps each request's own order (CE8: each response stream is polled by its
+//! own transport task, `sse.rs:66-86`), the cancel's answer being one more request among them.
+//! Column `Old` runs exactly the code above (no `sub`, stream 1 only).
 
 use traceforge::thread::ThreadId;
 use traceforge::{recv_msg_block, send_msg, Nondet};
@@ -126,8 +142,23 @@ struct Server {
     snapshot: Option<St>,
     /// The execution is in the registry (`handler.rs:103`).
     registered: bool,
-    /// The streaming send's subscriber is alive: its stream has not ended (`handler.rs:466-487`).
-    subscribed: bool,
+    /// `open[r]`: the stream of request r is attached and has neither ended nor been disconnected.
+    /// `open[1]` is the streaming send's subscriber (`handler.rs:466-487`); 5 and 6 (columns A-D)
+    /// are `sub`'s subscriptions (`h:1449-1451`, `h:1470-1476`).
+    open: [bool; 7],
+    /// Columns A-D: `waiting[r]`, an open between-turns stream (`h:1470-1476`, SB5) attached to no
+    /// execution (a publish does not reach it); `tap[r]`, a `Tap{r}` sent and not yet received.
+    waiting: [bool; 7],
+    tap: [bool; 7],
+    /// Columns A-D: the subscriber, and the server's own id (the `Tap` self-messages).
+    sub: Option<ThreadId>,
+    me: ThreadId,
+    /// Columns A-D: the step's sends to `client` and `sub`, merged at the end of the step
+    /// ([`Server::flush`]); the step's `Tap{r}`, sent after them.
+    step: Vec<ToClient>,
+    step_tap: Option<u32>,
+    /// Columns A-D: `sub` has sent `End`.
+    ended_sub: bool,
     /// `drive_execution` is still reading the execute stream (`handler.rs:520`).
     driving: bool,
     /// `current_task` of `drive_execution` (`handler.rs:511-514`).
@@ -148,9 +179,45 @@ struct Server {
 
 impl Server {
     fn to_client(&mut self, m: ToClient) {
+        if self.sub.is_some() {
+            // Columns A-D: every send to `client` or `sub` waits for the end of the step.
+            self.step.push(m);
+            return;
+        }
         match &mut self.held {
             Some(v) => v.push(m),
             None => send_msg(self.client, m),
+        }
+    }
+
+    /// Columns A-D: the end of a step. The step's sends go out in an interleaving of the
+    /// per-request sequences chosen nondeterministically (each request's messages keep their
+    /// order; CE8, SPEC-DESIGN-4 B14), items of requests 5 and 6 to `sub`, every other message to
+    /// `client` (the harness's routing); then the step's `Tap`, if any, to the server itself.
+    fn flush(&mut self) {
+        let msgs = std::mem::take(&mut self.step);
+        let mut lanes: Vec<(u32, std::collections::VecDeque<ToClient>)> = Vec::new();
+        for m in msgs {
+            let r = m.req();
+            match lanes.iter_mut().find(|(q, _)| *q == r) {
+                Some((_, l)) => l.push_back(m),
+                None => lanes.push((r, std::collections::VecDeque::from([m]))),
+            }
+        }
+        loop {
+            let live: Vec<usize> = (0..lanes.len()).filter(|&i| !lanes[i].1.is_empty()).collect();
+            let i = match live.len() {
+                0 => break,
+                1 => live[0],
+                n => live[(0..n).nondet()],
+            };
+            let (r, l) = &mut lanes[i];
+            let m = l.pop_front().unwrap();
+            let to = if matches!(*r, 5 | 6) { self.sub.unwrap() } else { self.client };
+            send_msg(to, m);
+        }
+        if let Some(r) = self.step_tap.take() {
+            send_msg(self.me, ToServer::Tap { req: r });
         }
     }
 
@@ -263,10 +330,13 @@ impl Server {
     /// by the baseline Task (`open_with_task`, fork tf:513-537); a Message also ends the stream
     /// (fork mc:491, the arm after the expanded comment).
     fn publish(&mut self, item: Item, snapshot: Option<St>) {
+        if self.sub.is_some() {
+            return self.publish4(item, snapshot);
+        }
         if let Some(s) = snapshot {
             self.snapshot = Some(s);
         }
-        if !self.subscribed {
+        if !self.open[1] {
             // `receiver_count() == 0` (`handler.rs:81-83`).
             return;
         }
@@ -295,8 +365,55 @@ impl Server {
             _ => Self::terminal_event(item),
         };
         if done {
-            self.subscribed = false;
+            self.open[1] = false;
             self.to_client(ToClient::StreamClose { req: 1 });
+        }
+    }
+
+    /// Columns A-D: `ActiveExecution::publish` at the experiment-4 pin (`h:73-107`) and every
+    /// attached stream's `subscription_stream` (`h:526-583`). Under the state write lock
+    /// (`h:78`): nothing once the snapshot is terminal (`h:82-88`); the snapshot replaced when the
+    /// caller passes a task (`h:89-91`); no receiver: return before sending (`h:97-99`). Every
+    /// open stream not waiting between turns receives the item (`h:106`, `h:567`; a stream opened
+    /// in an earlier step has a snapshot sequence below this publish's, `h:552`), stream 1 through
+    /// `open_with_task` (`h:590-609`: the baseline Task before a first status update, stream 1
+    /// only); each ends after a terminal item, a Message or an error item (`h:556-564`).
+    fn publish4(&mut self, item: Item, snapshot: Option<St>) {
+        if self.snapshot.is_some_and(St::terminal) {
+            return;
+        }
+        if let Some(s) = snapshot {
+            self.snapshot = Some(s);
+        }
+        let done = match item {
+            Item::Error(_) | Item::Message => true,
+            _ => Self::terminal_event(item),
+        };
+        for r in [1u32, 5, 6] {
+            let k = r as usize;
+            if !self.open[k] || self.waiting[k] {
+                continue;
+            }
+            if r == 1 {
+                if let Some(b) = self.baseline.take() {
+                    if matches!(item, Item::Status(_)) {
+                        self.to_client(ToClient::TaskItem { req: 1, task: t1(), state: b.observed() });
+                    }
+                }
+            }
+            let m = match item {
+                Item::Task(s) => ToClient::TaskItem { req: r, task: t1(), state: s.observed() },
+                Item::Status(s) => {
+                    ToClient::Status { req: r, task: t1(), state: s.observed(), fin: s.terminal() }
+                }
+                Item::Message => ToClient::MessageItem { req: r },
+                Item::Error(e) => ToClient::Err { req: r, code: ErrCode(e.name()) },
+            };
+            self.to_client(m);
+            if done {
+                self.open[k] = false;
+                self.to_client(ToClient::StreamClose { req: r });
+            }
         }
     }
 
@@ -336,7 +453,7 @@ impl Server {
         self.registered = true;
         self.snapshot = Some(St::Submitted);
         // `active.subscribe()` (`handler.rs:1002`).
-        self.subscribed = true;
+        self.open[1] = true;
         // the spawned `drive_execution` (`handler.rs:1029-1031`, `511-515`).
         self.driving = true;
         self.drive_current = self.snapshot;
@@ -394,9 +511,17 @@ impl Server {
         }
         self.finish();
         self.driving = false;
-        if self.subscribed && !self.pending.is_some_and(|p| p.execution) {
-            self.subscribed = false;
-            self.to_client(ToClient::StreamClose { req: 1 });
+        if self.pending.is_some_and(|p| p.execution) {
+            return;
+        }
+        // Columns A-D: every attached stream sees `Closed` (`h:578`); a between-turns stream is
+        // attached to no execution.
+        for r in [1u32, 5, 6] {
+            let k = r as usize;
+            if self.open[k] && !self.waiting[k] {
+                self.open[k] = false;
+                self.to_client(ToClient::StreamClose { req: r });
+            }
         }
     }
 
@@ -432,7 +557,9 @@ impl Server {
             panic!("server: a cancel-stream event with no cancel waiting for it");
         };
         let item = Item::Status(St::Canceled);
-        // `handler.rs:1233-1235`: a store error ends the cancel with that error.
+        // `handler.rs:1233-1235`: a store error ends the cancel with that error. (At 6fe8e56f the
+        // same branch, `h:1367-1370`, first publishes Canceled, finishes and releases. Unreachable in
+        // every column: `begin_cancel` stored CANCELED and Canceled -> Canceled is accepted.)
         let updated = match self.apply_event_to_task(p.current, item) {
             Ok(u) => u,
             Err(e) => {
@@ -454,7 +581,70 @@ impl Server {
             Ok(s) => ToClient::CancelOk { req: p.req, task: t1(), state: s.observed() },
             Err(e) => ToClient::Err { req: p.req, code: ErrCode(e.name()) },
         };
+        if self.sub.is_some() {
+            // Columns A-D: `release` (`h:1435`, `h:186-192`; row RL): every between-turns stream
+            // gets the committed task and ends (unreachable here: no cancel on the Message path).
+            for r in [5u32, 6] {
+                let k = r as usize;
+                if self.waiting[k] {
+                    self.open[k] = false;
+                    self.waiting[k] = false;
+                    let st = self.load_task().expect("a released task is stored").observed();
+                    self.to_client(ToClient::TaskItem { req: r, task: t1(), state: st });
+                    self.to_client(ToClient::StreamClose { req: r });
+                }
+            }
+            // The answer is one more request among the step's sends (`flush`).
+            self.held = None;
+            return self.to_client(answer);
+        }
         self.answer_among_stream(answer);
+    }
+
+    /// Columns A-D: `subscribe_to_task` (`h:1439-1477`) for request `r` (rows SB1-SB5). Registered
+    /// (`h:161-167`): the receiver (`h:68`), then the published snapshot (`h:69-70`), the stream
+    /// opened with it (`h:1449-1451`, `h:543-548`; a terminal snapshot ends it at once, SB2). Not
+    /// registered: the store (`h:1457`, `load_task` `h:982-987`): absent -> `TaskNotFound`
+    /// (`h:986`); terminal -> `UnsupportedOperation` (`h:1463-1468`); otherwise the stored task and
+    /// a between-turns stream (`h:1470-1476`, SB5). Refusals are answers before any stream and send
+    /// no `Tap` (SB3, SB4); an accepted subscribe sends `Tap{r}` last (§11.9).
+    fn subscribe(&mut self, r: u32) {
+        assert!(matches!(r, 5 | 6), "server: a subscribe is request 5 or 6");
+        let k = r as usize;
+        // A harness invariant (env.rs's `sub` subscribes each request once), no SDK counterpart.
+        assert!(!self.open[k] && !self.tap[k], "server: request {r} subscribed twice");
+        if self.registered {
+            let snap = self.snapshot.expect("a registered execution has a snapshot");
+            self.to_client(ToClient::TaskItem { req: r, task: t1(), state: snap.observed() });
+            if snap.terminal() {
+                self.to_client(ToClient::StreamClose { req: r });
+            } else {
+                self.open[k] = true;
+            }
+        } else {
+            match self.load_task() {
+                Err(_) => return self.to_client(ToClient::SubErr { req: r, code: SubCode::TaskNotFound }),
+                Ok(st) if st.terminal() => {
+                    return self.to_client(ToClient::SubErr { req: r, code: SubCode::UnsupportedOperation })
+                }
+                Ok(st) => {
+                    self.to_client(ToClient::TaskItem { req: r, task: t1(), state: st.observed() });
+                    self.open[k] = true;
+                    self.waiting[k] = true;
+                }
+            }
+        }
+        self.tap[k] = true;
+        self.step_tap = Some(r);
+    }
+
+    /// Columns A-D: `Disconnect{r}` (rows DC1, DC2). The transport drops the stream and its
+    /// receiver, or the waiter of a between-turns stream (`h:300-311`); no request handler runs
+    /// (CE7), so only stream r's sends stop. A closed stream: nothing.
+    fn disconnect(&mut self, r: u32) {
+        let k = r as usize;
+        self.open[k] = false;
+        self.waiting[k] = false;
     }
 
     /// `get_task` (`handler.rs:1119-1132`).
@@ -469,7 +659,10 @@ impl Server {
 /// The server's receive loop. Ending it belongs to the harness, not to a2a-rs: `Shutdown` from the
 /// client is recorded; once it is recorded and no cancel callback is still unanswered, the server
 /// forwards `Shutdown` to the executor and returns. Until then every message is handled as usual.
-fn server(client: ThreadId, exec: ThreadId) {
+///
+/// Columns A-D: the server also ends only once `sub` has sent `End` and no `Tap` it sent is still
+/// unreceived (MAP-rust §11.6, §11.9).
+fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
     let mut shutdown = false;
     let mut s = Server {
         client,
@@ -477,7 +670,14 @@ fn server(client: ThreadId, exec: ThreadId) {
         store: None,
         snapshot: None,
         registered: false,
-        subscribed: false,
+        open: [false; 7],
+        waiting: [false; 7],
+        tap: [false; 7],
+        sub,
+        me: traceforge::thread::current().id(),
+        step: Vec::new(),
+        step_tap: None,
+        ended_sub: false,
         driving: false,
         drive_current: None,
         answered: false,
@@ -518,8 +718,30 @@ fn server(client: ThreadId, exec: ThreadId) {
                 assert_eq!(task, T1);
                 s.canceled()
             }
+            // Experiment 4 (columns A-D).
+            m @ (ToServer::Subscribe { .. } | ToServer::Disconnect { .. } | ToServer::End | ToServer::Tap { .. })
+                if s.sub.is_none() =>
+            {
+                panic!("server: unexpected {m:?} (column Old)")
+            }
+            ToServer::Subscribe { req, task } => {
+                assert_eq!(task, T1);
+                s.subscribe(req)
+            }
+            ToServer::Disconnect { req } => s.disconnect(req),
+            ToServer::End => s.ended_sub = true,
+            // Row TP: the self-message is discharged; nothing else (no SDK counterpart, E9).
+            ToServer::Tap { req } => {
+                // A harness invariant (only `subscribe` sends `Tap`), no SDK counterpart.
+                assert!(s.tap[req as usize], "server: a Tap{{{req}}} not sent");
+                s.tap[req as usize] = false;
+            }
         }
-        if shutdown && s.pending.is_none() {
+        if s.sub.is_some() {
+            s.flush();
+        }
+        let sub_done = s.sub.is_none() || (s.ended_sub && !s.tap.contains(&true));
+        if shutdown && s.pending.is_none() && sub_done {
             send_msg(s.exec, ToExec::Shutdown);
             return;
         }

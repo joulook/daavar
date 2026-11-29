@@ -90,6 +90,10 @@ fn server(client: ThreadId, exec: ThreadId, n: u8) {
             }
             ToServer::Get { req, .. } => send_msg(client, ToClient::GetOk { req, task: t1(), state: ts.unwrap() }),
             ToServer::Shutdown => shutdown = true,
+            // Experiment 4's messages (columns A-D) are not handled here: column `Old` only.
+            m @ (ToServer::Subscribe { .. } | ToServer::Disconnect { .. } | ToServer::End | ToServer::Tap { .. }) => {
+                panic!("mutant: unexpected {m:?} (column Old only)")
+            }
         }
         if shutdown && cb_out == 0 {
             send_msg(exec, ToExec::Shutdown);
@@ -98,12 +102,12 @@ fn server(client: ThreadId, exec: ThreadId, n: u8) {
     }
 }
 
-fn server_n(n: u8) -> fn(ThreadId, ThreadId) {
+fn server_n(n: u8) -> fn(ThreadId, Option<ThreadId>, ThreadId) {
     match n {
-        1 => |c, e| server(c, e, 1),
-        2 => |c, e| server(c, e, 2),
-        3 => |c, e| server(c, e, 3),
-        4 => |c, e| server(c, e, 4),
+        1 => |c, _, e| server(c, e, 1),
+        2 => |c, _, e| server(c, e, 2),
+        3 => |c, _, e| server(c, e, 3),
+        4 => |c, _, e| server(c, e, 4),
         _ => panic!("mutant: unknown number {n}"),
     }
 }

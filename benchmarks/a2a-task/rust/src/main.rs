@@ -23,12 +23,19 @@
 //!   (`env::call_llm`): a plain Message, or a task reported in any of the scripted ways;
 //! * `recancel`: after the read, the client cancels the terminal task again.
 //!
+//! Experiment 4 (VOCAB-4 §2): `<spec|impl|implf>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]`
+//! selects column A-D (a subscriber `sub`, visible, next to `client` and `server`; no recancel);
+//! `part-*` (with `n` only) fixes the executor's first choice (`msg` the Message, `tasks` a task
+//! with `Submit` first, `taskw` a task with `Working` first) and `done-*` (with `part-tasks` or
+//! `part-taskw` only) its `Completed`-at-once choice. Every other form is column `Old` (no `sub`).
+//!
 //! The first field names the side the arguments are meant for; it is checked against nothing
 //! (the shared main's subcommand chooses the side), so one ARGS string serves both sides.
 //!
 //! Bad arguments print the reason and a `usage:` line on stderr and exit 2 (no panic).
 //!
-//! Visible threads: `client`, `server`. Model: fifo by default.
+//! Visible threads: `client`, `server` (and `sub` in columns A-D; `serverA`, `serverB` in place of
+//! `server` with delegation). Model: fifo by default.
 //! Example: `<bin> count spec --model fifo -- spec,a`.
 
 mod env;
@@ -40,10 +47,10 @@ mod spec;
 
 use std::process::ExitCode;
 
-use msgs::Args;
+use msgs::{Args, Column, Done, Part};
 
 const PROGRAM: &str = "a2a-task";
-const USAGE: &str = "`<spec|impl|implf|spec2|impl2|impl2f|spec2g|impl2g|impl2gf|mutant<n>>,<a|b|n>[,recancel|local|deleg|delegmsg|delegtask[-<s|w>[<c|w>]]]`";
+const USAGE: &str = "`<spec|impl|implf|spec2|impl2|impl2f|spec2g|impl2g|impl2gf|mutant<n>>,<a|b|n>[,recancel|local|deleg|delegmsg|delegtask[-<s|w>[<c|w>]]]` or `<spec|impl|implf>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]`";
 
 /// Reports a bad argument: the reason and the usage line on stderr, exit 2 (the usage convention:
 /// a program never panics on its arguments).
@@ -57,8 +64,63 @@ fn parse(args: &[String]) -> Args {
         usage(format!("expected 1 argument, got {} ({args:?})", args.len()));
     }
     let f: Vec<&str> = args[0].split(',').collect();
-    if !(2..=3).contains(&f.len()) {
+    // Experiment 4: a third field `col-*` selects a column; then optionally `part-*`, `done-*`.
+    let column = match f.get(2) {
+        Some(&"col-a") => Column::A,
+        Some(&"col-b") => Column::B,
+        Some(&"col-c") => Column::C,
+        Some(&"col-d") => Column::D,
+        _ => Column::Old,
+    };
+    if column == Column::Old && !(2..=3).contains(&f.len()) {
         usage(format!("expected 2 or 3 fields in `{}`", args[0]));
+    }
+    if column != Column::Old {
+        if f.len() > 5 {
+            usage(format!("expected at most 5 fields in `{}`", args[0]));
+        }
+        if !matches!(f[0], "spec" | "impl" | "implf") {
+            usage(format!("`{}` runs with `spec`, `impl` or `implf` only", f[2]));
+        }
+        let v = f[1];
+        if !matches!(v, "a" | "b" | "n") {
+            usage(format!("unknown variant `{v}`"));
+        }
+        let part = match f.get(3) {
+            None => Part::All,
+            Some(&"part-msg") => Part::Msg,
+            Some(&"part-tasks") => Part::TaskS,
+            Some(&"part-taskw") => Part::TaskW,
+            Some(x) => usage(format!("unknown option `{x}`")),
+        };
+        let done = match f.get(4) {
+            None => Done::Any,
+            Some(&"done-yes") => Done::Yes,
+            Some(&"done-no") => Done::No,
+            Some(x) => usage(format!("unknown option `{x}`")),
+        };
+        if part != Part::All && v != "n" {
+            usage(format!("`{}` splits the executor `n` only", f[3]));
+        }
+        if done != Done::Any && part == Part::Msg {
+            usage(format!("`{}` splits `part-tasks` or `part-taskw` only", f[4]));
+        }
+        let llm = v == "n";
+        let task_first = v != "b";
+        return Args {
+            task_first,
+            recancel: false,
+            delegation: false,
+            mutant: 0,
+            gated: false,
+            llm,
+            split: 0,
+            b_kind: 0,
+            b_cont: 0,
+            column,
+            part,
+            done,
+        };
     }
     let mut mutant = 0u8;
     let gated = matches!(f[0], "spec2g" | "impl2g" | "impl2gf");
@@ -118,7 +180,20 @@ fn parse(args: &[String]) -> Args {
             b_cont = pick(c);
         }
     }
-    Args { task_first, recancel, delegation, mutant, gated, llm, split, b_kind, b_cont }
+    Args {
+        task_first,
+        recancel,
+        delegation,
+        mutant,
+        gated,
+        llm,
+        split,
+        b_kind,
+        b_cont,
+        column: Column::Old,
+        part: Part::All,
+        done: Done::Any,
+    }
 }
 
 /// The first field selects the fixed SDK (`implf`, `impl2f`, `impl2gf`); `parse` checks the rest.
@@ -130,8 +205,11 @@ fn main() -> ExitCode {
     traceforge::program::main_with_model(
         traceforge::program::Program {
             visible: &|a| {
-                let names: &[&str] = if parse(a).delegation {
+                let p = parse(a);
+                let names: &[&str] = if p.delegation {
                     &["client", "serverA", "serverB"]
+                } else if p.column != Column::Old {
+                    &["client", "server", "sub"]
                 } else {
                     &["client", "server"]
                 };

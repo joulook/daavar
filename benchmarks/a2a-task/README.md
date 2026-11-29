@@ -103,6 +103,35 @@ with a Message), `delegtask[-<k>[<c>]]` (A delegates and B opens a task; `k` = `
 Spec, brain03, with variant A/B: `spec2,a` execs=363489 blocked=1017, 173400 observations; `spec2,b` execs=229821
 blocked=729, 102138 observations.
 
+## Experiment 4: one task, two streams, a cancel (columns A-D)
+
+A third visible role `sub` (a second client; `exec` stays hidden) subscribes to the task of request 1, before, while or
+after the first stream is open, and
+the spec's sentences about several streams on one task are checked (events broadcast to all active streams in the same
+order, closing one stream does not affect the others, the Task object first, the refusals for a missing or terminal
+task). Subscribe is two steps in all three programs: `?Subscribe{req,task}` takes the snapshot and answers
+`TaskItem{req,task,state}`, then sends `Tap{req}` to itself; a refusal answers `SubErr{req,code}` and sends no `Tap`.
+The spec program snapshots the committed state and activates the stream at `?Tap`; the a2a-rs rewrite snapshots the
+stored state and attaches at `?Subscribe`, so its `Tap` is inert and window items go out in their publication step;
+the a2a-java rewrite loses the items published between its snapshot and its `?Tap`, as the source does (RESULTS-5.md). Design: `plan/case-studies/a2a/SPEC-DESIGN-4.md`; vocabulary and harness: `VOCAB-4.md`.
+
+ARGS: `<spec|impl|implf>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]`. Columns: A the subscriber
+subscribes after the client's `Go`; B the client disconnects right after `Go`/`NoGo`; C the subscriber disconnects and
+re-subscribes (round 2); D the subscriber subscribes at once. `part` splits by the executor's first choice (Message,
+Task first, status first), `done` by the completion signal; both are the existing `Fixed` mechanism. On `NoGo` the
+subscriber still subscribes with the fixed id `t1`. Every legacy ARGS form keeps its meaning; the old exports are
+byte-identical (`plan/case-studies/a2a/PHASE2-STEP1.md`). Spawn: `server` spawns `exec`, `sub`, then `client`; requests
+5 and 6 route to `sub`; the server ends after `Shutdown` from the client, `End` from `sub` and every `CancelCb`.
+
+New messages (`msgs.rs`; Java mirrors field for field): `Subscribe{req,task}`, `Disconnect{req}`, `End`, `Tap{req}`
+(server to itself; both its send and receive are in the server's word), `SubErr{req,code}` with `SubCode` a unit
+variant (`TaskNotFound`, `UnsupportedOperation`, `Other`), `Go{task}`, `NoGo`.
+
+Scripts (`scripts/`, run with `python3 -I`): `classify4.py` labels each uncovered word of a `conf-join --decide` output
+with the class of SPEC-DESIGN-4 §1.7 it witnesses, replaying the server word through `sim4.py` (a port of the spec
+program's server); `joinfmt4.py` reads the join output; `twin4.py` decomposes a twin join (Rust vs Java) by the spec's
+verdict per word; `classify4_test.py` is the unit test. Results: `plan/case-studies/a2a/RESULTS-5.md`.
+
 ## Joins by hand
 
 From `benchmarks/a2a-task/rust`, after `cargo build --release` there and

@@ -15,6 +15,13 @@
 //!
 //! Delegation scenario ([`launch2`]): the same rules per server; the observed roles are `client`,
 //! `serverA` and `serverB`; the delegating executor [`exec_a`] is not observed.
+//!
+//! Experiment 4 (columns A-D, `Args::column` other than `Old`; VOCAB-4 §3-§4): the server also
+//! spawns a subscriber `sub` (observed), after the executor and before the client; the client
+//! runs [`client4`] and knows `sub`'s id from its spawn; `sub` runs [`sub`]. The server ends once
+//! it has received the client's `Shutdown` and `sub`'s `End` and every cancel callback is
+//! answered. Requests 5 and 6 are `sub`'s, every other request is the client's. In column `Old`
+//! nothing changes: no `sub`, the server is passed `sub = None`.
 
 use std::sync::Arc;
 
@@ -55,6 +62,90 @@ pub fn client(server: ThreadId, recancel: bool) {
         while recv_msg_block::<ToClient>().req() != 4 {}
     }
     send_msg(server, ToServer::Shutdown);
+}
+
+/// The client of columns A-D (experiment 4; no `recancel`). `!SendStream{1}`; its first response
+/// (read by the same loop body as every later one) decides the message to `sub`: `TaskItem{1}` or
+/// `Status{1}` -> `!Go{t1}`, anything else (`MessageItem{1}`, `Err{1}`, `StreamClose{1}`) ->
+/// `!NoGo`; exactly one of the two, sent before the response is handled (so a first
+/// `Status{1,t1,Working,false}` sends `Go` and then the cancel). Column D: neither.
+/// Columns A, C, D: then the loop of [`client`], verbatim (one `Cancel{2}` on the first
+/// `Status{1,t1,Working,false}` while the stream is open; it ends once the stream closed and a
+/// sent cancel was answered). Column B: `!Disconnect{1}` right after `Go`/`NoGo`; no cancel, no
+/// loop. Then `!Get{3}`, wait for any answer with request 3, discarding everything else read
+/// meanwhile, and `!Shutdown`.
+pub fn client4(server: ThreadId, sub: ThreadId, column: Column) {
+    send_msg(server, ToServer::SendStream { req: 1 });
+    let (mut canc, mut answered, mut closed) = (false, false, false);
+    let mut first = column != Column::D;
+    while !(closed && (!canc || answered)) {
+        let m = recv_msg_block::<ToClient>();
+        if first {
+            first = false;
+            match m {
+                ToClient::TaskItem { req: 1, .. } | ToClient::Status { req: 1, .. } => send_msg(sub, ToClient::Go { task: t1() }),
+                _ => send_msg(sub, ToClient::NoGo),
+            }
+        }
+        if column == Column::B {
+            send_msg(server, ToServer::Disconnect { req: 1 });
+            break;
+        }
+        match m {
+            ToClient::Status { req: 1, state: State::Working, fin: false, .. } if !canc && !closed => {
+                send_msg(server, ToServer::Cancel { req: 2, task: t1() });
+                canc = true;
+            }
+            ToClient::StreamClose { req: 1 } => closed = true,
+            _ if m.req() == 2 => answered = true,
+            _ => {}
+        }
+    }
+    send_msg(server, ToServer::Get { req: 3, task: t1() });
+    while recv_msg_block::<ToClient>().req() != 3 {}
+    send_msg(server, ToServer::Shutdown);
+}
+
+/// The subscriber of columns A-D (experiment 4). Columns A, B, C: read until `Go{task}` or `NoGo`
+/// (on `NoGo` the task is `t1`: it subscribes anyway, Q7). Column D: no wait, the task is `t1`.
+/// `!Subscribe{5,task}`; columns A, B, D: read until `StreamClose{5}` or `SubErr{5}` (an `Err{5}`
+/// is an item: read on); `!End`. Column C: a first response `SubErr{5}` -> `!End`; any other first
+/// response -> `!Disconnect{5}`, at once `!Subscribe{6,task}`, read until `StreamClose{6}` or
+/// `SubErr{6}`, discarding stream-5 leftovers; `!End`.
+pub fn sub(server: ThreadId, column: Column) {
+    let task = if column == Column::D {
+        t1()
+    } else {
+        loop {
+            match recv_msg_block::<ToClient>() {
+                ToClient::Go { task } => break task,
+                ToClient::NoGo => break t1(),
+                _ => {}
+            }
+        }
+    };
+    send_msg(server, ToServer::Subscribe { req: 5, task: task.clone() });
+    let mut req = 5;
+    if column == Column::C {
+        match recv_msg_block::<ToClient>() {
+            ToClient::SubErr { req: 5, .. } => {
+                send_msg(server, ToServer::End);
+                return;
+            }
+            _ => {
+                send_msg(server, ToServer::Disconnect { req: 5 });
+                send_msg(server, ToServer::Subscribe { req: 6, task });
+                req = 6;
+            }
+        }
+    }
+    loop {
+        match recv_msg_block::<ToClient>() {
+            ToClient::StreamClose { req: r } | ToClient::SubErr { req: r, .. } if r == req => break,
+            _ => {}
+        }
+    }
+    send_msg(server, ToServer::End);
 }
 
 /// The agent's answer to `Exec`, as a nondeterministic procedure (`call_llm`): a plain Message
@@ -126,17 +217,46 @@ pub fn exec_fixed(server: ThreadId, task_first: bool, llm: bool, fx: Fixed) {
     }
 }
 
-/// Spawns `server`; the server's thread first spawns `exec` and `client`, then runs
-/// `server(client, exec)`, which must end as described above. The main thread waits for the server.
-pub fn launch(args: Args, server: fn(ThreadId, ThreadId)) {
+/// The executor's choices fixed by `Args::part` and `Args::done` (VOCAB-4 §2).
+fn fixed_of(args: Args) -> Fixed {
+    let (message, submit) = match args.part {
+        Part::All => (None, None),
+        Part::Msg => (Some(true), None),
+        Part::TaskS => (Some(false), Some(true)),
+        Part::TaskW => (Some(false), Some(false)),
+    };
+    let complete = match args.done {
+        Done::Any => None,
+        Done::Yes => Some(true),
+        Done::No => Some(false),
+    };
+    Fixed { message, submit, complete }
+}
+
+/// Spawns `server`; the server's thread first spawns `exec`, then (columns A-D) `sub`, then
+/// `client`, and runs `server(client, sub, exec)` (`sub = None` in column `Old`), which must end
+/// as described above. The main thread waits for the server.
+pub fn launch(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId)) {
     let named = |n: &str| thread::Builder::new().name(n.to_string());
     let srv = named("server")
         .spawn(move || {
             let me = thread::current().id();
             let named = |n: &str| thread::Builder::new().name(n.to_string());
-            let ex = named("exec").spawn(move || exec(me, args.task_first, args.llm)).unwrap().thread().id();
-            let cl = named("client").spawn(move || client(me, args.recancel)).unwrap().thread().id();
-            server(cl, ex);
+            let ex = if args.part == Part::All {
+                named("exec").spawn(move || exec(me, args.task_first, args.llm)).unwrap().thread().id()
+            } else {
+                let fx = fixed_of(args);
+                named("exec").spawn(move || exec_fixed(me, args.task_first, args.llm, fx)).unwrap().thread().id()
+            };
+            if args.column == Column::Old {
+                let cl = named("client").spawn(move || client(me, args.recancel)).unwrap().thread().id();
+                server(cl, None, ex);
+            } else {
+                let col = args.column;
+                let sb = named("sub").spawn(move || sub(me, col)).unwrap().thread().id();
+                let cl = named("client").spawn(move || client4(me, sb, col)).unwrap().thread().id();
+                server(cl, Some(sb), ex);
+            }
         })
         .unwrap();
     srv.join().unwrap();
@@ -233,11 +353,11 @@ pub fn exec_a(a: ThreadId, b: ThreadId, task_first: bool, gated: bool, llm: bool
 }
 
 /// The delegation scenario's launcher. Spawn tree (thread names in quotes): main spawns
-/// "serverA"; serverA spawns "execA" and "client", then runs `server(client, execA)`; execA spawns
+/// "serverA"; serverA spawns "execA" and "client", then runs `server(client, None, execA)`; execA spawns
 /// "serverB", then runs [`exec_a`]; serverB spawns "execB" (the one-server executor, [`exec`]), then runs
-/// `server(execA, execB)`. Both servers run the same `server` function. The main thread waits for
+/// `server(execA, None, execB)`. Both servers run the same `server` function. The main thread waits for
 /// serverA. Shutdown chain: client -> serverA -> execA -> serverB -> execB.
-pub fn launch2(args: Args, server: fn(ThreadId, ThreadId)) {
+pub fn launch2(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId)) {
     let named = |n: &str| thread::Builder::new().name(n.to_string());
     let srv_a = named("serverA")
         .spawn(move || {
@@ -266,7 +386,7 @@ pub fn launch2(args: Args, server: fn(ThreadId, ThreadId)) {
                                 complete: opt(args.b_cont),
                             };
                             let eb = named("execB").spawn(move || exec_fixed(b, args.task_first, args.llm, fx)).unwrap().thread().id();
-                            server(ea, eb);
+                            server(ea, None, eb);
                         })
                         .unwrap()
                         .thread()
@@ -277,7 +397,7 @@ pub fn launch2(args: Args, server: fn(ThreadId, ThreadId)) {
                 .thread()
                 .id();
             let cl = named("client").spawn(move || client(a, args.recancel)).unwrap().thread().id();
-            server(cl, ea);
+            server(cl, None, ea);
         })
         .unwrap();
     srv_a.join().unwrap();

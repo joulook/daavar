@@ -10,6 +10,10 @@
 //! of a message is its variant name, so this changes no exported observation. Observation: every send and receive of the observed roles `client` and
 //! `server` is observed, including the server's traffic with the (unobserved) executor; so the
 //! executor's script is part of the compared behaviour and is the same in every program.
+//!
+//! Experiment 4 (columns A-D; VOCAB-4 §1) adds the subscriber `sub` (observed): `Subscribe`,
+//! `Disconnect`, `End` and the server's self-message `Tap` in `ToServer`; `SubErr` (code
+//! `SubCode`, unit variants), `Go` and `NoGo` (from the client to `sub`) in `ToClient`.
 
 /// The task's name: the server names the task after the request that created it (request 1),
 /// so no generated identifier appears in a message.
@@ -34,6 +38,14 @@ impl State {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Code {
     TaskNotCancelable,
+}
+
+/// The code of a refused subscribe (`SubErr`; experiment 4).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SubCode {
+    TaskNotFound,
+    UnsupportedOperation,
+    Other,
 }
 
 /// The code of any other error. It carries the implementation's own name for the error, which is
@@ -78,9 +90,22 @@ pub enum ToServer {
     Canceled { task: String },
     /// The executor answered with a plain Message instead of opening a task (internal).
     Reply { task: String },
+    // Experiment 4 (columns A-D only).
+    /// Subscribe to the task's updates (from `sub`; request 5, or 6 in column C).
+    Subscribe { req: u32, task: String },
+    /// Close the stream of request `req` (from `client`, request 1, or from `sub`, request 5); no
+    /// answer.
+    Disconnect { req: u32 },
+    /// The subscriber's last message (its counterpart of the client's `Shutdown`).
+    End,
+    /// The server's message to itself (fifo): the attach step of an accepted `Subscribe{req,..}`,
+    /// sent last in the step that took that `Subscribe`, after `TaskItem{req,..}`; the stream is
+    /// active from its receive.
+    Tap { req: u32 },
 }
 
-/// Everything the client can receive (all from the server).
+/// Everything the client, the subscriber and the executor can receive: from the server, except
+/// `Go` and `NoGo`, which the client sends to the subscriber.
 #[derive(Clone, PartialEq, Debug)]
 pub enum ToClient {
     /// A stream item carrying the Task object.
@@ -99,6 +124,14 @@ pub enum ToClient {
     GetOk { req: u32, task: String, state: State },
     /// Any other error, for any request.
     Err { req: u32, code: ErrCode },
+    // Experiment 4 (columns A-D only).
+    /// The refusal of a `Subscribe` of request `req`: no stream follows.
+    SubErr { req: u32, code: SubCode },
+    /// From the client to the subscriber: the task exists (the first response to request 1 was a
+    /// stream item of the task).
+    Go { task: String },
+    /// From the client to the subscriber: the first response to request 1 was not a task item.
+    NoGo,
     // From a server to its executor.
     /// Start executing the task.
     Exec { task: String },
@@ -119,9 +152,10 @@ impl ToClient {
             | ToClient::CancelOk { req, .. }
             | ToClient::CancelErr { req, .. }
             | ToClient::GetOk { req, .. }
-            | ToClient::Err { req, .. } => *req,
-            // Executor messages carry no request id.
-            ToClient::Exec { .. } | ToClient::CancelCb { .. } | ToClient::Shutdown => 0,
+            | ToClient::Err { req, .. }
+            | ToClient::SubErr { req, .. } => *req,
+            // Executor messages and the client's messages to the subscriber carry no request id.
+            ToClient::Go { .. } | ToClient::NoGo | ToClient::Exec { .. } | ToClient::CancelCb { .. } | ToClient::Shutdown => 0,
         }
     }
 }
@@ -158,6 +192,42 @@ pub struct Args {
     /// `b_cont` 0 any, 1 `Completed` at once, 2 `Working` then `Completed` or nothing more.
     pub b_kind: u8,
     pub b_cont: u8,
+    /// Experiment 4's column (`Old`: experiments 1-3 and delegation, no subscriber).
+    pub column: Column,
+    /// Columns A-D only: the executor's first `call_llm` choice fixed in advance (split).
+    pub part: Part,
+    /// With `part` `TaskS` or `TaskW` only: `call_llm`'s "Completed at once" choice fixed.
+    pub done: Done,
+}
+
+/// Experiment 4's column: `Old` = no `sub` (experiments 1-3, delegation); `A`-`D` = the
+/// subscriber scenarios of `env::client4` and `env::sub`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Column {
+    Old,
+    A,
+    B,
+    C,
+    D,
+}
+
+/// The split of a column by the executor's first choice: `All` no split; `Msg` the Message;
+/// `TaskS` a task, `Submit` first; `TaskW` a task, `Working` first.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Part {
+    All,
+    Msg,
+    TaskS,
+    TaskW,
+}
+
+/// The secondary split: `call_llm`'s `Completed` at once (`Yes`) or `Working` first (`No`); `Any`
+/// no split.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Done {
+    Any,
+    Yes,
+    No,
 }
 
 pub fn t1() -> String {
