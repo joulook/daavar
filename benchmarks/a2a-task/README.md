@@ -113,7 +113,8 @@ task). Subscribe is two steps in all three programs: `?Subscribe{req,task}` take
 `TaskItem{req,task,state}`, then sends `Tap{req}` to itself; a refusal answers `SubErr{req,code}` and sends no `Tap`.
 The spec program snapshots the committed state and activates the stream at `?Tap`; the a2a-rs rewrite snapshots the
 stored state and attaches at `?Subscribe`, so its `Tap` is inert and window items go out in their publication step;
-the a2a-java rewrite loses the items published between its snapshot and its `?Tap`, as the source does (RESULTS-5.md). Design: `plan/case-studies/a2a/SPEC-DESIGN-4.md`; vocabulary and harness: `VOCAB-4.md`.
+the a2a-java rewrite loses the items published between its snapshot and its `?Tap`, as the source does (MAP-java.md
+§11.9, plan/case-studies/a2a); results in RESULTS-5.md. Design: `plan/case-studies/a2a/SPEC-DESIGN-4.md`; vocabulary and harness: `VOCAB-4.md`.
 
 ARGS: `<spec|impl|implf>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]`. Columns: A the subscriber
 subscribes after the client's `Go`; B the client disconnects right after `Go`/`NoGo`; C the subscriber disconnects and
@@ -131,6 +132,22 @@ Scripts (`scripts/`, run with `python3 -I`): `classify4.py` labels each uncovere
 with the class of SPEC-DESIGN-4 §1.7 it witnesses, replaying the server word through `sim4.py` (a port of the spec
 program's server); `joinfmt4.py` reads the join output; `twin4.py` decomposes a twin join (Rust vs Java) by the spec's
 verdict per word; `classify4_test.py` is the unit test. Results: `plan/case-studies/a2a/RESULTS-5.md`.
+
+Reproduce (experiment 4, one cell; from `rust`, `R` the Rust binary, `J` conf-join as in "Joins by hand"; the Java
+launcher as in the Java section with the same ARGS string):
+
+```
+$R export spec --out spec.jsonl --program a2a-task --size n,col-a,part-tasks,done-no --threads 16 --model fifo -- spec,n,col-a,part-tasks,done-no
+$R export impl --out rust.jsonl --program a2a-task --size n,col-a,part-tasks,done-no --threads 16 --model fifo -- implf,n,col-a,part-tasks,done-no
+$J --decide spec.jsonl rust.jsonl                      # violation, 144 uncovered (all d-Q3-published)
+$J --decide spec.jsonl rust.jsonl > join.out; python3 -I ../scripts/classify4.py join.out classes.json   # the §1.7 classes
+```
+
+The spec export of this cell has 1,731,323 observations (57 s on 16 threads, 6 GB); its join took 97 min and 38 GB
+with TraceForge 191f521's conf-join and about 4 min with the index fix (plan/case-studies/a2a/log/e4/cjprof/CJ-PERF.md).
+The 15 round-1 cells are the three columns a, b, d times the parts msg, tasks/done-yes, tasks/done-no, taskw/done-yes,
+taskw/done-no; the Java cells use `A2ATaskFixed:impl,n,col-*,part-*[,done-*]` under `must` with `--split 16 --k 16`.
+Results per cell: plan/case-studies/a2a/RESULTS-5.md.
 
 ## Joins by hand
 

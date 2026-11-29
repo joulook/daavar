@@ -258,3 +258,34 @@ Pins: JMC `5a8dd343` (main, merge of `fix/reader-exponent-number`, JMC's phase-4
 - TraceForge `online` exits 0 `conforms`, 1 `reports` or a failed run, 2 refused, 3 `partial`, as JMC's named
   `online`; the per-tool difference on `partial` is gone. A TraceForge run ended at `--threshold` is `partial` even
   after an uncovered summary (JMC has no threshold; a JMC timeout after an uncovered summary stays `reports`).
+
+## Phase 5 text, ahead of the pins (2026-11-29)
+
+Pins unchanged: JMC `5a8dd343`, TraceForge `191f521`. `SPEC.md` revision 5.5 states three rules the pinned tools do
+not implement yet; the pins catch up with the next bump (JMC `feat/mp-hiding` + `fix/split-partial-export`,
+TraceForge `feat/hiding-tf` + `feat/cj-dechash`), after their merge gates.
+
+- Per-event visibility (§6.3, §3, §8.2, §8.5; design plan/framework/HIDING-DESIGN.md §5): a send or receive may be
+  marked invisible; it leaves the word and counts pass through it; a non-blocking receive that read ⊥ is not in the
+  word (readers still accept `{"r":null}`); graph files mark hidden events `"hidden":true`; replay reports a
+  `visibility` deviation. Both tools implemented and pair-checked (0 uncovered both ways, bottom variant included).
+- Partial export of a capped `--split` run (§6.5, §2, §7.4, §10; design plan/retro-1114/PARTIAL-EXPORT-DESIGN.md
+  rev 3): the root plus the committed items, `"enumeration":"aborted"`, `stop_reason: timeout`, "N of M items
+  committed"; completeness is read from `enumeration`, not from the exit status (split timeout exit 1, sequential
+  positional timeout exit 0, both unchanged); the uncovered count of a partial file is a lower bound.
+- Unit-tag rule and warning C13u (§7.2; design plan/framework/FORMAT-UNIT-TAG.md): a name written without fields is
+  not also the name of an element with fields; a warning, since existing A2A exports break it (Working, Completed,
+  Canceled); no tool implements the warning yet.
+
+## Phase 5a pin: conf-join index fix (2026-11-29)
+
+Pins: JMC `5a8dd343` (unchanged), TraceForge `7c6a4bb` (`feat/conformance`, merge of `feat/cj-mem` on `191f521`:
+commits `5412631` the value hash in the index key, `94874b8` the pairing check's parse reused, the reader streaming,
+signatures moved into the index). `SPEC.md` text unchanged by the pin (revision 5.5 above is ahead of both pins).
+
+- Join outputs byte-identical apart from measurements on six regression cells (four A2A experiment-4 cells, two MCP
+  cells); the 1.73 M-observation cell 5 810 s / 38 GB → 228 s / 20.6 GB, the 7.43 M cell 39 695 s / 166 GB → 1 022 s /
+  89.7 GB (plan/case-studies/a2a/log/e4/cjprof/CJ-PERF.md §3, §5).
+- Measurement change: with the pairing check on, `index_ms` and `join_ms` no longer include the file reads; `wall_ms`
+  still does.
+- Hiding (`feat/hiding-tf` `ba403866`, rebased on this pin) is pushed, not merged: it lands with JMC's `feat/mp-hiding`.

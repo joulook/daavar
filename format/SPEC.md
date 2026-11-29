@@ -1,6 +1,6 @@
 # Summary interchange format, version 1
 
-Normative (revision 5.4): the summary files, readers, pairing check, join, witness files, measurements and exit
+Normative (revision 5.5): the summary files, readers, pairing check, join, witness files, measurements and exit
 codes as implemented by JMC `5a8dd343` (`jmc/`) and TraceForge `191f521` (`traceforge/`). Differences are per tool.
 
 Verification comments: `J/` = `jmc/core/src/main/java/org/mpi_sws/jmc/` (the launcher, `MpLauncher`, `MpProgram`,
@@ -13,6 +13,13 @@ checked at JMC `eb58ec75` and TraceForge `c2a2b69` (revisions 5 and 5.1), a comm
 (the launcher's test sources at `c1bbf657`). Between the 5.2 and 5.3 pins the production sources changed only in
 `interchange.rs`, `online.rs`, `program.rs` (TraceForge) and `SplitCoordinator`, `SplitWorker` (JMC); between the
 5.3 and 5.4 pins only in `online.rs`, `program.rs` (TraceForge) and `SpecificationFile` (JMC).
+
+Revision 5.5 (2026-11-29) adds three rules beyond the pins above; no `Verified` comment covers them:
+- per-event hiding (§3, §6.3, §8.2, §8.5), from `plan/framework/HIDING-DESIGN.md` §5, implemented by JMC
+  `feat/mp-hiding` and TraceForge `feat/hiding-tf`;
+- the partial export of a `--split` run that reached its timeout, and completeness read from `enumeration` (§2,
+  §6.5, §10), from `plan/retro-1114/PARTIAL-EXPORT-DESIGN.md` rev 3;
+- the encoded-name rule and the C13u warning (§4, §6.3, §7.2), from `plan/framework/FORMAT-UNIT-TAG.md` rev 3.
 
 ## 1. Files
 
@@ -40,12 +47,14 @@ Written in this key order:
   - TraceForge `export` writes only `complete`. TraceForge `online --out` writes `complete` (exhausted), `bounded`
     (`--budget` reached) or `aborted` (first miss under `--stop-at-first`, failure, threshold).
   - JMC: `sampled` under `mp-random` (`aborted` on failure); under `must`, `aborted` on failure or timeout,
-    else `complete` if no work was left, else `bounded`, also after a `--stop-at-first` stop.
+    else `complete` if no work was left, else `bounded`, also after a `--stop-at-first` stop. A `--split` run writes
+    `aborted` on a timeout only, with the committed items' lines (§6.5).
 - `seed`, `iterations`: JMC writes them for `sampled` files only.
 - Online fields, before `encoding` in a file written beside an online check, ignored by readers:
   `first_miss_iteration` (1-based, 0 for no miss), `first_miss_wall_ms`, `uncovered_total`. TraceForge
   `online --threads N>1` always writes 0 (`uncovered_total` > 0 shows a miss). JMC `--split` gives the position in
-  sequential segment order, or −1 when an earlier segment is missing (its measurement is then empty).
+  sequential segment order, or −1 when an earlier segment is missing (its measurement is then empty). A `--split`
+  export written at a timeout has none of the three; its online result is only printed, as `verdict: partial` (§6.5).
 
 Reading. `format` and `encoding` must be 1. No `minor` means minor 0 (no `roles`; readers warn that roles were not
 compared); otherwise `minor` is 1, never an explicit 0, and `roles` is present exactly when `minor` is. Both readers
@@ -71,8 +80,8 @@ T/conformance/report.rs:3072-3076. -->
   `done`). TraceForge: `err` if any label is a failed-assertion block, else `blocked` if the last label is a block,
   else `done`. Neither writes `err` at these commits (§6.5); both readers accept it.
 - A word is the thread's observed sends and receives in program order: `{"s":V}` (value sent, no destination),
-  `{"r":V}` (value read), `{"r":null}` (a non-blocking receive that read ⊥). JMC observes every send and receive of
-  a visible thread; TraceForge skips events annotated invisible (§6.3).
+  `{"r":V}` (value read). A non-blocking receive that reads ⊥ is not in the word (readers still accept
+  `{"r":null}`). Both tools skip events marked invisible (§6.3).
 - `counts`, event-major: for each visible name `t` (sorted), each event `e` of `t`'s word, and each other visible
   name `u` (sorted), the number of `u`'s word events causally before `e` (transitive program order, reads-from,
   spawn and join, through invisible events): Σ|w_t|·(T−1) entries, each at most |w_u|.
@@ -107,6 +116,14 @@ Values compare by bytes.
 | list | JSON array in order | `List` | `Vec`, array, slice |
 | set | JSON array sorted by the bytes of the encoded elements | `Set` | `{a, b}` (`HashSet`, `BTreeSet`) |
 | process identity | JSON string: the process's role, main as `"main"` (§5) | `Tid` | `ThreadId` |
+
+**Encoded names.** The encoded name of a value is the `t` it is written with: TAG for a tagged value, NAME for a
+unit variant, `None` and `Some` for optionals. Across the vocabulary of the two paired programs, an encoded name
+written with no fields (a unit variant, a unit struct, a zero-field struct or tuple struct, a zero-component record,
+an `enum` constant) is not also the encoded name of a vocabulary element written with fields. This holds whether the
+element is a message or a value inside one. The same element in the two programs (a pair's shared vocabulary) is one
+element. Two elements that both have fields may share a name; C13 compares their arities. The rule binds the
+programs, as §5's identity rule does; C13u (§6.3) warns on a file that breaks it.
 
 Both encoders refuse floats, maps (empty ones included), characters, sets with two equal encodings and integers
 outside signed 64 bits. TraceForge tells an empty set from an empty map by the message type's declared shape
@@ -173,7 +190,7 @@ requires each declared visible thread to be spawned before its program communica
 ### 6.3 Pairing restrictions (both programs)
 
 Checked by the pairing check (§7.2), on the two files (`conf-join`) or on the specification file and the program
-(both online checks; TraceForge `online` checks C3 as model equality only and not C13):
+(both online checks; TraceForge `online` checks C3 as model equality only and not C13 or C13u):
 - **C2, names and roles.** `visible` byte-sorted with distinct names; `visible` and minor-1 `roles` equal on both
   sides.
 - **C3, model.** Equal on both sides, `p2p` or `asyn`.
@@ -186,12 +203,26 @@ Checked by the pairing check (§7.2), on the two files (`conf-join`) or on the s
   in the two files; JMC, the specification's arities a subset of those the program declares (its `@Tag` records and
   enums implementing `MpMessage` in the program class's package, and the types their components reach). A tag on
   one side only is a warning.
+- **C13u, unit/fields name.** A tag written in one file with arity 0 and with a positive arity breaks §4's
+  encoded-name rule, whatever the source elements are. It is a warning, not a failure: existing exports have such
+  tags and pass C13 (the A2A vocabulary writes `Working`, `Completed` and `Canceled` both as a state unit variant
+  and as a one-field executor message). Checked by `conf-join` on each file, after the reader and before the
+  two-sided rows. As with C13, TraceForge `online` does not check it. JMC checks it against the program's
+  declarations: a name is a collision if it is both an `enum` constant, a zero-component record's `@Tag` or `None`
+  (`Optional` reached) and a `@Tag` of a record with components or `Some`, over the declarations C13 traverses.
 - **C18, identities.** A value tagged `ThreadId` or `Tid` is a warning. Otherwise a role name cannot be told from
   another string: sending identities only as role names (§5) stays the programs' obligation.
 
 Not checked by the pairing check (other enforcement noted):
-- **Per-thread projection.** A paired program does not use TraceForge's per-event visibility (`send_msg_as`,
-  `recv_msg_block_as`); JMC observes every send and receive of a visible thread, so hiding changes the projection.
+- **Per-event visibility.** A send or receive may carry an explicit visibility (TraceForge the `*_as` constructors
+  with `Visibility`, JMC the `Channel` overloads with `Visibility`); unannotated events follow the per-role rule (§5).
+  An event is observed iff it is a send or a receive that read a message (a non-blocking receive that read ⊥ is
+  never observed), its process is a declared visible role, and it is not marked invisible. Marking visible a
+  process that is not declared visible fails the run (TraceForge under conformance; JMC in runs that produce
+  summaries, under `must` and `mp-random`). Visibility has no operational effect, is fixed by the call before a
+  receive reads, and a replay that changes it fails as nondeterministic. Counts are computed through invisible
+  events (§3). Not checked by the pairing check: the two programs must mark the same operations (a review
+  obligation, like the shapes).
 - **Guards** are type tests only (JMC accepts any message predicate, TraceForge one over sender and tag).
 - **⊥.** A non-blocking receive (JMC `Channel.tryRecv`, TraceForge `recv_msg`) may read ⊥ even with a message
   pending; both explorations cover that case.
@@ -209,8 +240,11 @@ N assertion failure(s)`), a non-exhausted run and a `--threshold` stop.
 
 No tool writes a line for a failed execution. TraceForge `export` writes no file (exit 2); TraceForge `online --out`
 and sequential JMC write `aborted` with the other executions' lines and exit 1 (JMC named form: 1 for a failure of
-the program, 2 for a refusal); a failed JMC `--split` run writes no export (exit 1; named form by outcome, §10), a
-successful one writes `complete`. Hence `err` is never written.
+the program, 2 for a refusal); a failed JMC `--split` run writes no export (exit 1; named form by outcome, §10),
+except one that reached its timeout: it writes `aborted` with the lines of the root and of the items committed by
+then, without the online fields (exit 1; named form 3), prints how many of the items were committed and which were
+not (`N of M items committed`) and `stop_reason: timeout`; a successful one writes `complete`. Hence `err` is never
+written.
 
 JMC `--split`: a worker streams each item's outcomes to the run directory (`outcomes-w<id>.part`, renamed
 `outcomes-<j>.<a>.jsonl` when the item ends) and keeps only the item's distinct summaries in its heap. A worker that
@@ -286,22 +320,23 @@ per failure, `pairing: warning: <row>: …` per warning, then `pairing: ok` (exi
 
 The check also runs before every join and before both online checks (`<bin> online --spec F`; `MpLauncher … --spec
 F`, either form), there against the program: its visible roles, header roles and model stand for the
-implementation header's. In TraceForge `online` C3 compares only the models (`cd` included) and C13 is not checked;
-JMC checks C3 as the join does and C13 against the program's declared tags. C18 is a warning in both. Warnings go
+implementation header's. In TraceForge `online` C3 compares only the models (`cd` included) and C13 and C13u are not checked;
+JMC checks C3 as the join does and C13 and C13u against the program's declared tags. C18 is a warning in both, C13u
+in `conf-join` and JMC. Warnings go
 to stderr as `<tool>: pairing: warning: <row>: …` and the run proceeds; failures as `<tool>: pairing: <row>: …`,
 then `<tool>: refused: the pairing check failed (K checks; --no-pairing-check skips it)`, exit 2, no usage text
 (`<tool>` = `conf-join`, the benchmark binary or `MpLauncher`). `--no-pairing-check` skips the
 check; the reader and the join, or the JMC reader, still refuse most C2, C3, C4, C6 and C10 cases on their own, in
-their own wording (§7.1, §7.3); C13 and C18 are skipped. What TraceForge's join then accepts:
+their own wording (§7.1, §7.3); C13, C13u and C18 are skipped. What TraceForge's join then accepts:
 - C2: an unsorted `visible` list that both files share;
 - C3: two equal models outside `p2p`/`asyn` (`cd`, or any string): the join requires only equality;
 - C10: a word of up to 2^32−1 events, and so counts above 2^31−1 bounded by such a word.
 
 JMC's reader requires the program's model, and Must refuses `cd` (§6.1).
 
-A header the reader refuses stops the check: the reader's refusal is printed once, with no C13 warning before it
+A header the reader refuses stops the check: the reader's refusal is printed once, with no C13 or C13u warning before it
 (TraceForge's check returns that refusal itself, `--check-pairing` included; JMC's passes it to the reader). A
-JSON-object line the reader refuses contributes nothing to C13 and C18 (its tags may then appear as one-sided C13
+JSON-object line the reader refuses contributes nothing to C13, C13u and C18 (its tags may then appear as one-sided C13
 warnings) but still counts for C6 (by its text) and C10. A line that is not a JSON object is refused by
 TraceForge's check (exit 2) and skipped by JMC's. Before a join or an online check the reader's refusal follows;
 `--check-pairing` returns after its report, so `pairing: ok` does not validate the lines (an `n` of `1.5` passes).
@@ -316,7 +351,8 @@ prefix:
 | C4 | f ``the specification is `E`, not `complete` `` |
 | C6 | f `F: line N repeats line M`; under `--merge` (`conf-join`) also f `F: line N precedes line M in byte order (--merge needs sorted files)` |
 | C10 | f `F: line N: the count C is out of bounds (both readers accept counts up to 2^31-1)`; f ``F: line N: the word of `R` has K events (at most 2^31-1)``; w `F: line N: the count C exceeds 65535; --decide refuses the join if it classifies this line` |
-| C13 | f `the tag "T" has the field arities S in the specification and S' in the implementation`; w `the tag "T" (arities S) occurs only in the specification; the implementation never sends it, which the join does not count against it`; w `the tag "T" (arities S) occurs only in the implementation; the join reports the lines that carry it as uncovered` |
+| C13 | f `the tag "T" has the field arities S in the specification and S' in the implementation`, with the suffix `; "T" is used with and without fields in the {specification|implementation|specification and the implementation} (C13u)` when either set contains 0 together with a positive arity; w `the tag "T" (arities S) occurs only in the specification; the implementation never sends it, which the join does not count against it`; w `the tag "T" (arities S) occurs only in the implementation; the join reports the lines that carry it as uncovered` |
+| C13u | w `the tag "T" has the field arities S in the {specification|implementation}: one encoded name is written both with and without fields, which §4 forbids; rename one of the elements` (S the tag's full arity set in that file; JMC's wording against the program is its own) |
 | C18 | w `F: line N: a value is tagged "ThreadId", the name of an identity type; if it is a process identity, the programs must send its role name instead` (also `"Tid"`) |
 
 Neither tool prints usage text after a pairing or reader refusal of the online check; usage errors still print it.
@@ -348,7 +384,9 @@ the pairing check first (§7.2). Both refuse an F their reader refuses (§7.1), 
 minor-1 `roles`; `--stop-at-first` stops after the first uncovered summary. Verdicts: `conforms`, `reports`,
 `partial` (TraceForge also `refused`). Exit (TraceForge, JMC named form, §10): 0 `conforms`, 1 `reports` or a
 failed run, 2 refused, 3 `partial`. TraceForge's `partial` includes a run ended at `--threshold`, even after an
-uncovered summary; JMC has no threshold, and a JMC run that timed out after an uncovered summary is `reports`.
+uncovered summary; JMC has no threshold, and a sequential JMC run that timed out after an uncovered summary is `reports`. A JMC
+`--split` run that reached its timeout prints `verdict: partial` over the committed segments and exits 1 (named
+form 3).
 
 <!-- Verified: T/bin/conf-join.rs:16-130; T/conformance/interchange.rs:1119-1136, 1701-1845, 1983-2010;
 T/conformance/report.rs:3099-3160, 3192-3240; T/conformance/online.rs:200-223, 552-581;
@@ -409,7 +447,8 @@ prefixed `classes/`). Writers emit `order` `first`; readers also accept `smalles
 `{"e":"SEND","to":d,"v":V}`, `{"e":"RECV","mode":"block"|"try","rf":[t,k]|null}`, `{"e":"NONDET","n":n,"i":i}`
 (TraceForge ranges add `"lo"`), `{"e":"TJOIN","child":c}`, `{"e":"END"}`, `{"e":"BLK"}`, `{"e":"ERROR","msg":m}`.
 `(t,k)` equals the text witness's. Choice indices are raw: TraceForge `nondet()` 0 = false, JMC `chooseBoolean` 0 =
-true. An invisible send whose value an encoder refuses carries `{"opaque":text}`. TraceForge writes no graph
+true. A `SEND` or `RECV` event may end with `"hidden":true` (only that value; absent = not hidden): the event is
+marked invisible (§6.3); both readers accept it. An invisible send whose value an encoder refuses carries `{"opaque":text}`. TraceForge writes no graph
 with `Sample`, `Inbox`, symbolic labels or channel sends.
 
 Validity. Both readers require: keys of the top level, `run`, `source`, threads and events as above, in order; thread 0 is `main`, not a daemon; each visible name is exactly one thread's; `BEGIN` occurs only
@@ -429,7 +468,10 @@ names hold no control character or U+2028/U+2029; `order` is `first` or `smalles
 
 Writers emit the §2 header; neither graph reader enforces all of §2.
 
-`scripts/witness-render.py --check` also checks that `line` is the graph's projection.
+`scripts/witness-render.py --check` also checks that `line` is the graph's projection. It uses one predicate,
+`observed(ev)` = a `SEND`, or a `RECV` with `rf` not null, and not `"hidden":true`, for the words, for the word
+positions counted before an event and for the count rows; every graph event, a `RECV` with `rf:null` and a hidden
+event included, stays in the graph and in porf.
 
 ### 8.3 Graph store
 
@@ -466,7 +508,8 @@ the graph's, or is unknown (--allow-source-change)`). TraceForge refuses another
 threshold from the graph. JMC requires `side` null, `model` null, `options` `{}` and at most one `args` element, and
 refuses an explicit program argument other than the graph's. The replay forces each `rf` and choice index and stops
 at the first deviation (`event`, `dest`, `value`, `options`, `child`, `unavailable`, `early-end`, `overrun`,
-`status`). Output: `replay: reproduced (<E> events, <T> threads)` or `replay: deviation at (<t>, <k>) thread
+`status`, `visibility`). `visibility`: a replayed send or receive whose hidden-ness differs from the graph's; a graph
+file does not distinguish an unannotated event from one marked visible, so replay of a graph does not either. Output: `replay: reproduced (<E> events, <T> threads)` or `replay: deviation at (<t>, <k>) thread
 <name>: <kind>: expected …, got …`; `--report` writes
 `{"replay":1,…}` with `graph`, `result`, `at`, `thread`, `kind`, `expected`, `actual`, `warnings`.
 
@@ -516,15 +559,19 @@ JL/MpLauncher.java:169-195, 407, 683-686, 1081-1144, 1501-1513, 1967-1971; T/pro
 | Command | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|
 | TraceForge `export` | written | — | bad arguments, refusal, assertion, store not written | — |
-| JMC export, positional | completed (timeout: `aborted`) | failure, incl. shape/role/value refusals | bad arguments | — |
+| JMC export, positional | completed (sequential timeout: `aborted`) | failure, incl. shape/role/value refusals; a `--split` run that did not finish, a timeout included | bad arguments | — |
 | JMC `export`/`count`, named | exhausted | failure of the program (assertion, exception, throwing guard) | bad arguments, refusal (shape, role, value, API rule, model), output not writable | incomplete: timeout, bound, `mp-random` (sampled), unfinished split |
 | TraceForge `online` | `conforms` | `reports`, failure | bad arguments, refused specification or declaration, failed pairing check | `partial` (threshold end included) |
-| JMC online, positional | verdict | failure, incl. refusals during the run | bad arguments, refused specification, failed pairing check | — |
+| JMC online, positional | verdict, except a `--split` timeout | failure, incl. refusals during the run; a `--split` run that did not finish, a timeout included | bad arguments, refused specification, failed pairing check | — |
 | JMC `online`, named | `conforms` | `reports`, failure of the program | bad arguments, refused specification, failed pairing check, refusal during the run | `partial`, incomplete |
 | `conf-join` | conforms, no verdict | violation | bad arguments, refused input or store, failed pairing check, witness output not writable | — |
 | `conf-join --check-pairing` | passed | — | failed, unreadable input, bad arguments | — |
 | TraceForge `conf` | conforms | reports | inconclusive, error | — |
 | replay | reproduced | deviation, failure (JMC: unwritable report) | refused (TraceForge: unwritable report) | — |
+
+The completeness of an export is read from its header's `enumeration`, not from the exit status: a `--split` run
+that reached its timeout writes `aborted` and exits 1 (named form 3), a sequential positional run that reached its
+timeout writes `aborted` and exits 0.
 
 <!-- Verified: T/program.rs:752-761, 812-818, 968-976, 495; T/conformance/online.rs:214-223;
 T/conformance/interchange.rs:1324-1329; T/bin/conf-join.rs:106-129; T/conformance/witness_join.rs:342-372, 446, 465, 469;
