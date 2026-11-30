@@ -1,20 +1,21 @@
 # Summary interchange format, version 1
 
-Normative (revision 5.5): the summary files, readers, pairing check, join, witness files, measurements and exit
-codes as implemented by JMC `5a8dd343` (`jmc/`) and TraceForge `191f521` (`traceforge/`). Differences are per tool.
+Normative (revision 5.6): the summary files, readers, pairing check, join, witness files, measurements and exit
+codes as implemented by JMC `59e939cf` (`jmc/`) and TraceForge `ce104227` (`traceforge/`). Differences are per tool.
 
 Verification comments: `J/` = `jmc/core/src/main/java/org/mpi_sws/jmc/` (the launcher, `MpLauncher`, `MpProgram`,
 `NamedCli`, is `J/mp/cli/`, main sources), `T/` = `traceforge/traceforge/src/`. A comment `Verified (rev 5):` was
 checked at JMC `eb58ec75` and TraceForge `c2a2b69` (revisions 5 and 5.1), a comment `Verified (rev 5.2):` at JMC
 `bf742b28` and TraceForge `f9784da`, a comment `Verified (rev 5.3):` at JMC `1d248213` and TraceForge `30587e9`, a comment
-`Verified (rev 5.4):` at the pins above; phase 4b changed, among the production-source files, only the launcher, `PairingCheck`, `SpecificationFile` (JMC), `interchange.rs`,
+`Verified (rev 5.4):` at the 5.4 pins JMC `5a8dd343` and TraceForge `191f521`; phase 4b changed, among the production-source files, only the launcher, `PairingCheck`, `SpecificationFile` (JMC), `interchange.rs`,
 `pairing.rs`, `program.rs` and `mod.rs` (TraceForge), so the rev-5 line numbers of other files still hold. A comment `Verified:` was checked at the revision-4 pins, JMC `c1bbf657` and TraceForge
 `d775f70`, and its line numbers are those commits'; in it `JL/` = `jmc/core/src/test/java/org/mpi_sws/jmc/mp/launch/`
 (the launcher's test sources at `c1bbf657`). Between the 5.2 and 5.3 pins the production sources changed only in
 `interchange.rs`, `online.rs`, `program.rs` (TraceForge) and `SplitCoordinator`, `SplitWorker` (JMC); between the
 5.3 and 5.4 pins only in `online.rs`, `program.rs` (TraceForge) and `SpecificationFile` (JMC).
 
-Revision 5.5 (2026-11-29) adds three rules beyond the pins above; no `Verified` comment covers them:
+Revision 5.5 (2026-11-29) added three rules ahead of the pins; revision 5.6 (2026-11-30) records that both pins now implement them and
+clarifies C13u's check order (evaluation, not print order). The three rules:
 - per-event hiding (§3, §6.3, §8.2, §8.5), from `plan/framework/HIDING-DESIGN.md` §5, implemented by JMC
   `feat/mp-hiding` and TraceForge `feat/hiding-tf`;
 - the partial export of a `--split` run that reached its timeout, and completeness read from `enumeration` (§2,
@@ -209,7 +210,8 @@ Checked by the pairing check (§7.2), on the two files (`conf-join`) or on the s
   and as a one-field executor message). Checked by `conf-join` on each file, after the reader and before the
   two-sided rows. As with C13, TraceForge `online` does not check it. JMC checks it against the program's
   declarations: a name is a collision if it is both an `enum` constant, a zero-component record's `@Tag` or `None`
-  (`Optional` reached) and a `@Tag` of a record with components or `Some`, over the declarations C13 traverses.
+  (`Optional` reached) and a `@Tag` of a record with components or `Some`, over the declarations C13 traverses. "After" and "before" name the evaluation order, not the print order: failures are printed before warnings, so a
+  C13 failure appears before its C13u warning, and a join that fails prints no warnings.
 - **C18, identities.** A value tagged `ThreadId` or `Tid` is a warning. Otherwise a role name cannot be told from
   another string: sending identities only as role names (§5) stays the programs' obligation.
 

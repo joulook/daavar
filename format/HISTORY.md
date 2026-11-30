@@ -289,3 +289,21 @@ signatures moved into the index). `SPEC.md` text unchanged by the pin (revision 
 - Measurement change: with the pairing check on, `index_ms` and `join_ms` no longer include the file reads; `wall_ms`
   still does.
 - Hiding (`feat/hiding-tf` `ba403866`, rebased on this pin) is pushed, not merged: it lands with JMC's `feat/mp-hiding`.
+
+## Phase 5b pins: per-event hiding, sync, partial export (2026-11-30)
+
+Pins: JMC `59e939cf` (main: perf/mp-process-mapping, feat/mp-sync, fix/split-partial-export, feat/mp-hiding), TraceForge
+`ce104227` (`feat/conformance`: feat/hiding-tf on the C13u merge `8710299d`). `SPEC.md` revision 5.6: the three rules of
+5.5 are implemented by both pins; C13u's "after the reader and before the two-sided rows" is the evaluation order
+(failures print before warnings).
+
+- Per-event visibility in both tools; pair check `plan/framework/log/hiding/pair/` (JMC and TraceForge export the same
+  summaries on the pair and bottom variants, 0 uncovered both ways); JMC's 81 port rows: 70 equal, 11 differ only
+  in iteration counts with both versions timing out (`plan/framework/log/hiding/merge-gate/`); hidden-ring variant of the Java MCP model byte-identical to the projected
+  export (`plan/framework/log/o6-ring-aa.md`).
+- JMC: a capped `--split` run exports its committed items (`"enumeration":"aborted"`, exit 1 unchanged); failing
+  workers log their stack trace; the current process by a thread-local mapping (virtual threads optional, off by
+  default); `api.mp.sync` (Mutex, atomics, Notify as hidden guarded daemons).
+- TraceForge: C13u warning; `scripts/witness-render.py` leaves hidden events out of the words.
+- Not yet pinned: TraceForge `feat/pairing-oneparse` (the pairing check off the join's parse, 220 s -> 154 s in the same
+  session on the 1.73 M cell), accepted, waiting for the commit word.

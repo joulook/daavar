@@ -54,8 +54,8 @@ STORE_KEYS = ["witness_store", "export", "run"]
 EVENT_KEYS = {
     "BEGIN": [["e"]],
     "TCREATE": [["e", "child"]],
-    "SEND": [["e", "to", "v"]],
-    "RECV": [["e", "mode", "rf"]],
+    "SEND": [["e", "to", "v"], ["e", "to", "v", "hidden"]],
+    "RECV": [["e", "mode", "rf"], ["e", "mode", "rf", "hidden"]],
     "NONDET": [["e", "n", "i"], ["e", "n", "i", "lo"]],
     "TJOIN": [["e", "child"]],
     "END": [["e"]],
@@ -269,6 +269,8 @@ def check_event(ev, where):
         rf = ev["rf"]
         if rf is not None and not (isinstance(rf, list) and len(rf) == 2 and all(is_int(x) for x in rf)):
             fail(1, "%s.rf is not [t, k] or null" % where)
+    if "hidden" in ev and ev["hidden"] is not True:
+        fail(1, "%s.hidden is not true" % where)
     if kind == "ERROR" and not isinstance(ev["msg"], str):
         fail(1, "%s.msg is not a string" % where)
 
@@ -538,19 +540,26 @@ def validate(obj, raw):
     return g
 
 
+def observed(ev):
+    """True iff ev is in its thread's word: a SEND, or a RECV that read a send, not marked hidden.
+    A RECV of bottom (rf null) and a hidden event stay in the graph and in porf."""
+    if ev.get("hidden") is True:
+        return False
+    return ev["e"] == "SEND" or (ev["e"] == "RECV" and ev["rf"] is not None)
+
+
 def word_of(g, t):
-    """The SEND/RECV word of thread t, as P5 observations, and its status."""
+    """The observed word of thread t, as P5 observations, and its status."""
     th = g.threads[t]
     w = []
     for ev in th["events"]:
+        if not observed(ev):
+            continue
         if ev["e"] == "SEND":
             w.append({"s": ev["v"]})
-        elif ev["e"] == "RECV":
-            if ev["rf"] is None:
-                w.append({"r": None})
-            else:
-                ts, ks = ev["rf"]
-                w.append({"r": g.threads[ts]["events"][ks]["v"]})
+        else:
+            ts, ks = ev["rf"]
+            w.append({"r": g.threads[ts]["events"][ks]["v"]})
     return w, STATUS_OF[th["events"][-1]["e"]]
 
 
@@ -571,12 +580,12 @@ def project(g, vis_tid):
         clock[t] = k + 1
         vc[e] = clock
     g.vc = vc
-    # msg_prefix[u][j] = message events among the first j events of thread u.
+    # msg_prefix[u][j] = observed events among the first j events of thread u.
     msg_prefix = []
     for th in threads:
         acc = [0]
         for ev in th["events"]:
-            acc.append(acc[-1] + (1 if ev["e"] in ("SEND", "RECV") else 0))
+            acc.append(acc[-1] + (1 if observed(ev) else 0))
         msg_prefix.append(acc)
     names = g.visible  # sorted (G10)
     statuses = []
@@ -588,7 +597,7 @@ def project(g, vis_tid):
         words.append(w)
         statuses.append(st)
         for k, ev in enumerate(threads[t]["events"]):
-            if ev["e"] not in ("SEND", "RECV"):
+            if not observed(ev):
                 continue
             for y in names:
                 if y == x:
