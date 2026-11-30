@@ -19,6 +19,7 @@ comments.
 | implf (Rust) | `rust/src/imp_fixed.rs` | a2a-rs server core with both fixes |
 | impl (Java) | `java/bench/a2a_task/A2ATask.java` | a2a-java server core |
 | impl (Java, fixed) | `java/bench/a2a_task/A2ATaskFixed.java` | a2a-java server core with the fix |
+| impl (Java, subscribe fix) | `java/bench/a2a_task/A2ATaskFixed2.java` | `A2ATaskFixed` with the subscribe-window fix (experiment 4) |
 | mutant1-4 | `rust/src/mutants.rs` | deliberately wrong servers, run on the impl side |
 
 Every program is one sequential Must process per node, handling each received message atomically; a step ends at
@@ -148,6 +149,18 @@ with TraceForge 191f521's conf-join and about 4 min with the index fix (plan/cas
 The 15 round-1 cells are the three columns a, b, d times the parts msg, tasks/done-yes, tasks/done-no, taskw/done-yes,
 taskw/done-no; the Java cells use `A2ATaskFixed:impl,n,col-*,part-*[,done-*]` under `must` with `--split 16 --k 16`.
 Results per cell: plan/case-studies/a2a/RESULTS-5.md.
+
+### The subscribe-window fix (`A2ATaskFixed2`)
+
+`A2ATaskFixed2` is `A2ATaskFixed` with the a2a-java fix for the window above: the server reads the task and taps its
+queue while the event bus is paused, so every event is either in the snapshot or reaches the new stream. In the
+rewrite, `?Subscribe` attaches the subscriber's stream in the same step as the snapshot, still answers `TaskItem`
+and sends `Tap` last, and `?Tap` only ends the pending subscribe (the shape of the a2a-rs rewrite). Only the
+subscribe path changes: ARGS forms without a subscriber do not reach it, and the nine of them exported are
+byte-identical to `A2ATaskFixed`'s.
+Against the spec, all 15 round-1 cells have 0 uncovered words (the window losses and the late taps are gone, no new
+class); for example `A2ATaskFixed2:impl,n,col-a,part-tasks,done-no` exports 3,465 lines and its join takes about
+4 min and 20 GiB. Line-by-line map of the change: MAP-java.md §11.11 (plan/case-studies/a2a).
 
 ## Joins by hand
 
