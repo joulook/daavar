@@ -192,7 +192,7 @@ same 122 T2 words and no T3.
 ## Threaded models
 
 `java/bench/mcp_cancel/McpCancelThreaded.java` (java-sdk at the pin) and `McpCancelThreadedFixed.java` (at
-`68abe8da`, the first design of the fix; the final fix has no thread-level Java model yet) model the SDK's threads and shared objects by message passing, under sequential consistency:
+`68abe8da`, the first design of the fix; the final fix is `McpCancelThreadedFixed2.java`, below) model the SDK's threads and shared objects by message passing, under sequential consistency:
 - every SDK thread that touches shared state is a Must process: the reader, the single writer, and one callback
   process per handler invocation;
 - every shared object is a hidden process that serialises requests and replies: the in-flight map, the per-request
@@ -243,6 +243,79 @@ bench.mcp_cancel.McpCancelThreaded:implt,aa must 0 1 rep export.jsonl 43200 --sp
 `python3 java/scripts/project_threaded.py export.jsonl projected.jsonl` and
 `../../traceforge/target/release/conf-join --decide rust/spec-s2.jsonl projected.jsonl`: violation, 19 068
 uncovered, T1 14 765, T2 8 853, no T3. Numbers: study log `nom10-runs.out` (brain03, 16 cores).
+
+### More Java thread-level models
+
+The models below are variants of `McpCancelThreaded.java` and `McpCancelThreadedFixed.java`; every visible event and
+every relay tag is the same as in the model they vary. Java setup for their commands, from `benchmarks/mcp-cancel`
+(with `rust/spec-s1.jsonl` and `rust/spec-s2.jsonl` exported as above):
+
+```
+(cd ../../jmc && ./gradlew -q --no-daemon --init-script ../scripts/print-classpath.gradle :core:printTestClasspath)
+CP=$(cat ../../jmc/cp.txt); mkdir -p classes rep && javac -d classes -cp "$CP" java/bench/mcp_cancel/*.java
+J=../../traceforge/target/release/conf-join
+M="java -Xss4m -Xmx100g -cp classes:$CP org.mpi_sws.jmc.mp.cli.MpLauncher"
+```
+
+Each pair below runs with 16 worker JVMs (`--split 16`); the times are on 16 cores.
+
+#### The final fix: `McpCancelThreadedFixed2` (`impltf2`)
+
+The thread level of the java-sdk fix commit `69e6cd1e` (the final design, the one `McpCancelFixed.java` models): the
+reader publishes the cancelled id in the volatile field `cancelling`, and each request has a state that leaves
+IN_PROGRESS once, by compare-and-set, to ANSWERED or CANCELLED. No lock. Daemons: those of `McpCancelThreaded`, with
+the per-request state (`state1`, `state2`) for the flag and the `cancelling` field. It is the thread-level check of
+the fix the java-sdk pull request proposes. Pair aa did not finish within 12 hours (32 of 45 split items).
+
+```
+$M bench.mcp_cancel.McpCancelThreadedFixed2:impltf2,aa must 0 1 "$PWD/rep" "$PWD/tf2.jsonl" 2592000 --split 16 --k 16
+python3 java/scripts/project_threaded.py tf2.jsonl tf2-projected.jsonl
+$J --decide rust/spec-s1.jsonl tf2-projected.jsonl
+```
+
+#### Predicated variants: `McpCancelThreadedPred` (`impltp`), `McpCancelThreadedFixedPred` (`impltfp`), `McpCancelThreadedFixed2Pred` (`impltf2p`)
+
+`McpCancelThreaded`, `McpCancelThreadedFixed` and `McpCancelThreadedFixed2` with their shared objects taken from
+JMC's `org.mpi_sws.jmc.api.mp.sync` library instead of hand-written daemons: the map entries and flags are
+`AtomicBoolean`, the subscriber states, request states and `cancelling` are `AtomicInteger`, and the lock of
+`impltfp` is a `Mutex` (any grant order). One library call stands for each request of the original, with the same
+reply; the writer's queue stays a daemon. They test whether the library's state-dependent receives shrink the search,
+as the Rust twins' did (`impltp`, `impltfp` above). They do not: `impltp` aa explores exactly what `implt` aa does
+(8,673,615 graphs, 763,017 observations, the same export, md5 `30914633`; 42,745 s against 42,505 s, JMC `5a8dd343`).
+The Java models have no request that waits on another's state: the atomics answer every request at once, and the
+queue's empty poll and the fixed model's lock were state-dependent receives from the start. `impltfp` and
+`impltf2p` were not run to the end.
+
+```
+$M bench.mcp_cancel.McpCancelThreadedPred:impltp,aa must 0 1 "$PWD/rep" "$PWD/tp.jsonl" 2592000 --split 16 --k 16
+```
+
+For the other two, replace both the class and the selector: `McpCancelThreadedFixedPred:impltfp,aa`,
+`McpCancelThreadedFixed2Pred:impltf2p,aa`.
+
+#### Hidden relay: `McpCancelThreadedRing` (`impltr`)
+
+`McpCancelThreaded` with the ring step of the Rust model (`rust/src/imp_threaded.rs`): the `server` process's
+messages with the daemons (the Java-only tags beginning with `J`) are sent and received invisible, so they are not in
+its exported word and no projection is needed. It checks JMC's per-event hiding against the projection: its export
+equals the projected export of `implt` on pairs ca and aa. On aa: 8,673,615 graphs, 59,662 lines, md5 `f3f63324`, the
+same file as `project_threaded.py` makes from `implt` aa's export; 44,225 s and 11 GB.
+
+```
+$M bench.mcp_cancel.McpCancelThreadedRing:impltr,aa must 0 1 "$PWD/rep" "$PWD/tr.jsonl" 2592000 --split 16 --k 16
+$J --decide rust/spec-s2.jsonl tr.jsonl   # as the projected implt aa above
+```
+
+#### `java/scripts/compare_words.py`
+
+Compares two exports of one pair by their words (statuses and the client and server words; counts ignored), for
+example a hand rewrite's against its threaded model's after the projection. It prints the words only in each file,
+tagged with the patterns the threaded models were expected to add (`reorder`, `done-reorder`, `late-publish`,
+`no-stop`; a tag says only that the pattern occurs), with the shortest witnesses:
+
+```
+python3 java/scripts/compare_words.py hand.jsonl projected.jsonl --witnesses 3
+```
 
 ## Upstream
 
