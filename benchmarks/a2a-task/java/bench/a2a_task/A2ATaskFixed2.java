@@ -3,6 +3,7 @@ package bench.a2a_task;
 import org.mpi_sws.jmc.api.mp.Channel;
 import org.mpi_sws.jmc.api.mp.MpProcess;
 import org.mpi_sws.jmc.api.mp.Nondet;
+import org.mpi_sws.jmc.api.mp.Visibility;
 import org.mpi_sws.jmc.mp.events.CommunicationModel;
 import org.mpi_sws.jmc.mp.events.MpMessage;
 import org.mpi_sws.jmc.mp.events.Tid;
@@ -97,7 +98,7 @@ import java.util.List;
 public final class A2ATaskFixed2 implements MpProgram {
 
     /** Task states; {@code Completed} and {@code Canceled} are terminal. */
-    public enum State { Submitted, Working, Completed, Canceled }
+    public enum State { Submitted, Working, Completed, Canceled, AuthRequired }
 
     /** The code of a refused cancel. */
     public enum Code { TaskNotCancelable }
@@ -187,6 +188,51 @@ public final class A2ATaskFixed2 implements MpProgram {
     @Tag("CancelCb")
     public record CancelCb(String task) implements MpMessage {}
 
+    // Experiment 5 (in-task authorisation). Exec -> server, in the server's word, auth scenarios only.
+    // Names, field names and field order as msgs.rs; the tags are join keys.
+
+    /**
+     * The executor's report that the task needs a credential ({@code TASK_STATE_AUTH_REQUIRED}, AE 450-462).
+     *
+     * @param task the task id
+     */
+    @Tag("AuthRequired")
+    public record AuthRequired(String task) implements MpMessage {}
+
+    /**
+     * The end of the executor's spontaneous reports for one {@code Exec} (callbacks are still answered after it).
+     *
+     * @param task the task id
+     */
+    @Tag("ExecDone")
+    public record ExecDone(String task) implements MpMessage {}
+
+    // Wholly hidden: exec <-> authority.
+
+    /**
+     * Exec asks the authority for the credential of a task.
+     *
+     * @param task the task id
+     */
+    @Tag("NeedCred")
+    public record NeedCred(String task) implements MpMessage {}
+
+    /**
+     * The authority's answer: the credential (branches c1, c2).
+     *
+     * @param task the task id
+     */
+    @Tag("Cred")
+    public record Cred(String task) implements MpMessage {}
+
+    /**
+     * The authority's answer: no credential (branch c0).
+     *
+     * @param task the task id
+     */
+    @Tag("NoCred")
+    public record NoCred(String task) implements MpMessage {}
+
     // ---- experiment 4 (columns A-D only) ----
 
     /** The code of a refused subscribe ({@code SubErr}). */
@@ -203,6 +249,22 @@ public final class A2ATaskFixed2 implements MpProgram {
     /** The subscriber's last message (its counterpart of the client's {@code Shutdown}). */
     @Tag("End")
     public record End() implements MpMessage {}
+
+    /**
+     * Experiment 6 ({@code sub-2}): the second subscriber's ({@code sub6}) last message, identifiable against
+     * {@code sub}'s unit {@link End} (the Rust twin's {@code SubEnd{6}}); the server ends after both.
+     */
+    @Tag("SubEnd")
+    public record SubEnd(int req) implements MpMessage {}
+
+    /**
+     * Experiment 6 ({@code cancel-between}), the hidden latch that gates the client (as the Rust twin's {@code Latch{n}}): from the server
+     * to the client, latch 1 at the end of the step that took {@code ExecDone}, latch 2 once both subscribes are taken
+     * and no {@code Tap} is outstanding; {@code n} is the number of messages the server had sent to the client before
+     * it.
+     */
+    @Tag("Latch")
+    public record Latch(int n) implements MpMessage {}
 
     /**
      * The server's message to itself (fifo): the attach step of an accepted {@code Subscribe{req,..}}, sent last in
@@ -231,6 +293,29 @@ public final class A2ATaskFixed2 implements MpProgram {
 
     /** The secondary split: {@code Completed} at once ({@code Yes}) or {@code Working} first ({@code No}); none. */
     private enum Done { Any, Yes, No }
+
+    /** Experiment 5 ({@code AuthArg}): the {@code auth-} argument; {@code Off} when none is given. */
+    private enum AuthArg {
+        Off, All, C0, C1, C2;
+
+        /** An auth scenario: anything but {@code Off}. */
+        boolean on() {
+            return this != Off;
+        }
+
+        /** The credential outcome fixed in advance; null when open ({@code auth-all}) or {@code Off}. */
+        Auth fixed() {
+            return switch (this) {
+                case C0 -> Auth.C0;
+                case C1 -> Auth.C1;
+                case C2 -> Auth.C2;
+                default -> null;
+            };
+        }
+    }
+
+    /** Experiment 5 ({@code Auth}): branch (c)'s outcome, no credential (c0), Completed (c1), Working then Completed (c2). */
+    private enum Auth { C0, C1, C2 }
 
     private static final CommunicationModel M = CommunicationModel.P2P;
     private static final String T1 = "t1";
@@ -264,10 +349,36 @@ public final class A2ATaskFixed2 implements MpProgram {
     private final Part part;
     /** With {@code part} {@code TaskS} or {@code TaskW} only: the {@code Completed}-at-once choice fixed. */
     private final Done done;
+    /**
+     * Experiment 5 ({@code Args::auth}): the {@code auth-<k>} argument, {@code Off} when none is given. Anything but
+     * {@code Off} is an auth scenario: exec's branch (c), the authority process, ExecDone. {@code Off} for every
+     * legacy form, which then runs exactly as before.
+     */
+    private final AuthArg auth;
+    /** Experiment 5 ({@code Args::cancel_auth}): the client's cancel fires on the AuthRequired status. */
+    private final boolean cancelAuth;
+    /**
+     * Experiment 5 reduced cells ({@code Args::rep1}, variant n with an auth scenario only): {@link #callLlmAuth}'s
+     * branch (c) follows one {@code Working} report instead of two.
+     */
+    private final boolean rep1;
+    /**
+     * Experiment 6 ({@code rep-0}; with {@code part-tasks}, auth and variant n only): no {@code Working} before
+     * {@code AuthRequired}. With {@code part-tasks} the first report is {@code Submit}, so this suppresses the same
+     * report as {@code rep-1}.
+     */
+    private final boolean rep0;
+    /** Experiment 6 ({@code cancel-between}): the client cancels between turns, gated by a hidden latch. */
+    private final boolean cancelBetween;
+    /** Experiment 6 ({@code sub-2}): a second subscriber, {@code sub6}, on stream 6. */
+    private final boolean sub2;
 
     /** The usage text of the constructor's arguments (MpLauncher's {@code Class:args} form). */
     public static final String USAGE = "usage: bench.a2a_task.A2ATaskFixed2:<impl|impl2|impl2g>,<a|b|n>[,recancel|local|deleg|delegmsg|delegtask[-<s|w>[<c|w>]]]"
-            + " or <impl>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]] (part-* with n only, done-* with part-tasks or part-taskw only)";
+            + " or <impl>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]] (part-* with n only, done-* with part-tasks or part-taskw only)"
+            + " or <impl>,<a|b|n>,col-<a|d>,auth-<c0|c1|c2|all>[,cancel-auth][,part-...][,done-...][,rep-1] (experiment 5; rep-1 with auth-* and n only)"
+            + " or impl,n,col-a,auth-c0,part-tasks,done-no,rep-0,cancel-between,sub-2[,union] (experiment 6; union is"
+            + " the specification side's and ignored here)";
 
     /** A bad argument: the reason and the usage text; MpLauncher reports it with exit 2. */
     private static IllegalArgumentException bad(String why) {
@@ -294,8 +405,8 @@ public final class A2ATaskFixed2 implements MpProgram {
         }
         this.column = col;
         if (col != Column.Old) {
-            if (args.length > 5) {
-                throw bad("expected at most 5 arguments, got " + args.length);
+            if (args.length > 11) {
+                throw bad("expected at most 11 arguments, got " + args.length);
             }
             if (!args[0].trim().equals("impl")) {
                 throw bad(args[2].trim() + " runs with impl only");
@@ -304,31 +415,102 @@ public final class A2ATaskFixed2 implements MpProgram {
             if (!(v.equals("a") || v.equals("b") || v.equals("n"))) {
                 throw bad("variant must be a, b or n, was " + args[1]);
             }
+            // Keywords after col-*, in this order: auth-<k>, cancel-auth (experiment 5), part-*, done-*, rep-1 (experiment 5). The legacy
+            // forms (part-* at 3, done-* at 4) parse as before.
             Part pt = Part.All;
-            if (args.length > 3) {
-                pt = switch (args[3].trim()) {
-                    case "part-msg" -> Part.Msg;
-                    case "part-tasks" -> Part.TaskS;
-                    case "part-taskw" -> Part.TaskW;
-                    default -> throw bad("unknown option " + args[3].trim());
-                };
-            }
             Done dn = Done.Any;
-            if (args.length > 4) {
-                dn = switch (args[4].trim()) {
-                    case "done-yes" -> Done.Yes;
-                    case "done-no" -> Done.No;
-                    default -> throw bad("unknown option " + args[4].trim());
-                };
+            AuthArg au = AuthArg.Off;
+            boolean ca = false;
+            boolean r1 = false;
+            boolean r0 = false;
+            boolean cb = false;
+            boolean s2 = false;
+            int stage = 0;
+            String partArg = null;
+            String doneArg = null;
+            for (int i = 3; i < args.length; i++) {
+                String a = args[i].trim();
+                if (a.startsWith("auth-") && stage < 1) {
+                    au = switch (a) {
+                        case "auth-all" -> AuthArg.All;
+                        case "auth-c0" -> AuthArg.C0;
+                        case "auth-c1" -> AuthArg.C1;
+                        case "auth-c2" -> AuthArg.C2;
+                        default -> throw bad("unknown option " + a);
+                    };
+                    stage = 1;
+                } else if (a.equals("cancel-auth") && stage == 1) {
+                    ca = true;
+                    stage = 2;
+                } else if (a.startsWith("part-") && stage < 3) {
+                    pt = switch (a) {
+                        case "part-msg" -> Part.Msg;
+                        case "part-tasks" -> Part.TaskS;
+                        case "part-taskw" -> Part.TaskW;
+                        default -> throw bad("unknown option " + a);
+                    };
+                    partArg = a;
+                    stage = 3;
+                } else if (a.startsWith("done-") && stage == 3) {
+                    dn = switch (a) {
+                        case "done-yes" -> Done.Yes;
+                        case "done-no" -> Done.No;
+                        default -> throw bad("unknown option " + a);
+                    };
+                    doneArg = a;
+                    stage = 4;
+                } else if (a.equals("rep-1") && stage < 5) {
+                    r1 = true;
+                    stage = 5;
+                } else if (a.equals("rep-0") && stage < 5) {
+                    r0 = true;
+                    stage = 5;
+                } else if (a.equals("cancel-between") && stage < 6) {
+                    cb = true;
+                    stage = 6;
+                } else if (a.equals("sub-2") && stage < 7) {
+                    s2 = true;
+                    stage = 7;
+                } else if (a.equals("fix668") && stage < 8) {
+                    // The Rust twin's fixed port (a2a-rs needs the fix); a2a-java already broadcasts the executor's
+                    // cancel event to every open subscription, so there is nothing to fix here.
+                    throw bad("fix668 is the a2a-rs fix; a2a-java needs none: it broadcasts the cancel to every subscription");
+                } else if (a.equals("union") && stage < 9) {
+                    // The specification side's keyword (the acceptance union); the implementation ignores it, so that
+                    // one ARGS string serves both sides of a join, as in the Rust twin.
+                    stage = 9;
+                } else {
+                    throw bad("unknown or misplaced option " + a);
+                }
+            }
+            if (au.on() && !(col == Column.A || col == Column.D)) {
+                throw bad("auth-* runs with col-a or col-d only");
+            }
+            if (r1 && !(au.on() && v.equals("n"))) {
+                throw bad("rep-1 needs an auth-* field and the variant n");
+            }
+            // Experiment 6: the three keywords are supported only together, in this one cell.
+            if ((r0 || cb || s2) && !(r0 && cb && s2 && v.equals("n") && col == Column.A && au == AuthArg.C0 && !ca
+                    && pt == Part.TaskS && dn == Done.No)) {
+                throw bad("rep-0, cancel-between and sub-2 run together, in impl,n,col-a,auth-c0,part-tasks,done-no only");
+            }
+            if (!cb && java.util.Arrays.stream(args).anyMatch(x -> x.trim().equals("union"))) {
+                throw bad("union needs cancel-between");
             }
             if (pt != Part.All && !v.equals("n")) {
-                throw bad(args[3].trim() + " splits the executor n only");
+                throw bad(partArg + " splits the executor n only");
             }
             if (dn != Done.Any && pt == Part.Msg) {
-                throw bad(args[4].trim() + " splits part-tasks or part-taskw only");
+                throw bad(doneArg + " splits part-tasks or part-taskw only");
             }
             this.part = pt;
             this.done = dn;
+            this.auth = au;
+            this.cancelAuth = ca;
+            this.rep1 = r1;
+            this.rep0 = r0;
+            this.cancelBetween = cb;
+            this.sub2 = s2;
             this.llm = v.equals("n");
             this.submitFirst = !v.equals("b");
             this.delegation = false;
@@ -346,6 +528,12 @@ public final class A2ATaskFixed2 implements MpProgram {
         }
         this.part = Part.All;
         this.done = Done.Any;
+        this.auth = AuthArg.Off;
+        this.cancelAuth = false;
+        this.rep1 = false;
+        this.rep0 = false;
+        this.cancelBetween = false;
+        this.sub2 = false;
         if (args.length < 2 || args.length > 3) {
             throw bad("expected 2 or 3 arguments, got " + args.length);
         }
@@ -441,7 +629,11 @@ public final class A2ATaskFixed2 implements MpProgram {
     @Override
     public List<String> rolesInSpawnOrder() {
         if (column != Column.Old) {
-            return List.of("server", "exec", "sub", "client");
+            if (sub2) {
+                return List.of("server", "exec", "authority", "sub", "sub6", "client");
+            }
+            return auth.on() ? List.of("server", "exec", "authority", "sub", "client")
+                    : List.of("server", "exec", "sub", "client");
         }
         return delegation
                 ? List.of("serverA", "execA", "client", "serverB", "execB")
@@ -451,7 +643,7 @@ public final class A2ATaskFixed2 implements MpProgram {
     @Override
     public List<String> visibleRoles() {
         if (column != Column.Old) {
-            return List.of("client", "server", "sub");
+            return sub2 ? List.of("client", "server", "sub", "sub6") : List.of("client", "server", "sub");
         }
         return delegation ? List.of("client", "serverA", "serverB") : List.of("client", "server");
     }
@@ -476,7 +668,7 @@ public final class A2ATaskFixed2 implements MpProgram {
         Tid s = server.tid();
         Tid e = exec.tid();
         Tid c = client.tid();
-        MpProcess.Handle hs = server.start(() -> new Server(c, null, e).run());
+        MpProcess.Handle hs = server.start(() -> new Server(c, null, e, false).run());
         MpProcess.Handle he = exec.start(() -> exec(s, Fixed.NONE));
         MpProcess.Handle hc = client.start(() -> client(s));
         hs.await();
@@ -508,10 +700,10 @@ public final class A2ATaskFixed2 implements MpProgram {
         Tid b = serverB.tid();
         Tid eb = execB.tid();
         List<MpProcess.Handle> hs = List.of(
-                serverA.start(() -> new Server(c, null, ea).run()),
+                serverA.start(() -> new Server(c, null, ea, false).run()),
                 execA.start(() -> execA(a, b)),
                 client.start(() -> client(a)),
-                serverB.start(() -> new Server(ea, null, eb).run()),
+                serverB.start(() -> new Server(ea, null, eb, false).run()),
                 execB.start(() -> exec(b, bFixed())));
         for (MpProcess.Handle h : hs) {
             h.await();
@@ -633,11 +825,45 @@ public final class A2ATaskFixed2 implements MpProgram {
         Tid b = sub.tid();
         Tid c = client.tid();
         Column col = column;
+        boolean trigger = cancelAuth;
+        if (!auth.on()) {
+            List<MpProcess.Handle> hs = List.of(
+                    server.start(() -> new Server(c, b, e, false).run()),
+                    exec.start(() -> exec(s, fixedOf())),
+                    sub.start(() -> sub(s, col)),
+                    client.start(() -> client4(s, b, col, false)));
+            for (MpProcess.Handle h : hs) {
+                h.await();
+            }
+            return;
+        }
+        // Experiment 5: exec spawns the authority as its first action in the Rust twin, passing its own id; here main
+        // creates it (as every process) and passes each the other's id. The server never addresses it.
+        MpProcess.Pending authority = MpProcess.create("authority");
+        Tid au = authority.tid();
+        Auth k = auth.fixed();
+        if (sub2) {
+            // Experiment 6: the second subscriber and the gated client (cancel-between).
+            MpProcess.Pending sub6 = MpProcess.create("sub6");
+            Tid b6 = sub6.tid();
+            List<MpProcess.Handle> hs6 = List.of(
+                    server.start(() -> new Server(c, b, b6, e, true, true).run()),
+                    exec.start(() -> execAuth(s, au, fixedOf())),
+                    authority.start(() -> authority(e, k)),
+                    sub.start(() -> sub(s, col)),
+                    sub6.start(() -> sub6(s, col)),
+                    client.start(() -> clientBetween(s, b, b6)));
+            for (MpProcess.Handle h : hs6) {
+                h.await();
+            }
+            return;
+        }
         List<MpProcess.Handle> hs = List.of(
-                server.start(() -> new Server(c, b, e).run()),
-                exec.start(() -> exec(s, fixedOf())),
+                server.start(() -> new Server(c, b, e, true).run()),
+                exec.start(() -> execAuth(s, au, fixedOf())),
+                authority.start(() -> authority(e, k)),
                 sub.start(() -> sub(s, col)),
-                client.start(() -> client4(s, b, col)));
+                client.start(() -> client4(s, b, col, trigger)));
         for (MpProcess.Handle h : hs) {
             h.await();
         }
@@ -660,7 +886,7 @@ public final class A2ATaskFixed2 implements MpProgram {
             case Yes -> 1;
             case No -> 2;
         };
-        return new Fixed(message, submit, complete);
+        return new Fixed(message, submit, complete, auth.fixed(), rep1 || rep0);
     }
 
     /**
@@ -674,7 +900,7 @@ public final class A2ATaskFixed2 implements MpProgram {
      * NoGo}; no cancel, no loop. Then {@code !Get{3}}, wait for any answer with request 3, discarding everything else
      * read meanwhile, and {@code !Shutdown}.
      */
-    private static void client4(Tid server, Tid sub, Column column) {
+    private static void client4(Tid server, Tid sub, Column column, boolean cancelAuth) {
         Channel.send(M, server, new SendStream(1));
         boolean canc = false;
         boolean answered = false;
@@ -694,7 +920,9 @@ public final class A2ATaskFixed2 implements MpProgram {
                 Channel.send(M, server, new Disconnect(1));
                 break;
             }
-            if (m instanceof Status st && st.req() == 1 && st.state() == State.Working && !st.fin()
+            // Experiment 5, cancel-auth: the cancel fires on the AuthRequired status instead of the Working one.
+            State trigger = cancelAuth ? State.AuthRequired : State.Working;
+            if (m instanceof Status st && st.req() == 1 && st.state() == trigger && !st.fin()
                     && !canc && !closed) {
                 Channel.send(M, server, new Cancel(2, T1));
                 canc = true;
@@ -757,7 +985,78 @@ public final class A2ATaskFixed2 implements MpProgram {
         Channel.send(M, server, new End());
     }
 
+    /**
+     * Experiment 6 ({@code sub-2}): the second subscriber, {@link #sub}'s column A/D script on stream 6: reads until
+     * {@code Go} or {@code NoGo} (column A), {@code !Subscribe{6,task}}, reads until {@code StreamClose{6}} or
+     * {@code SubErr{6}}, then {@code !SubEnd{6}} (the Rust twin's {@code sub6}).
+     */
+    private static void sub6(Tid server, Column column) {
+        String task = subTask(column);
+        Channel.send(M, server, new Subscribe(6, task));
+        while (true) {
+            MpMessage m = Channel.recv(M);
+            if (m instanceof StreamClose sc && sc.req() == 6 || m instanceof SubErr se && se.req() == 6) {
+                break;
+            }
+        }
+        Channel.send(M, server, new SubEnd(6));
+    }
+
     // ---------------------------------------------------------------- client
+
+    /**
+     * Experiment 6 ({@code cancel-between}): the client of the cancel-between cell, as the Rust twin's
+     * {@code client_cb}. {@code !SendStream{1}}; the first latch (the server took {@code ExecDone}) is taken by a
+     * hidden selective receive, which passes the messages queued before it; then {@code !Go{t1}} to {@code sub} and to
+     * {@code sub6}; the second latch (both subscribes taken, no {@code Tap} outstanding) likewise, then the single
+     * {@code !Cancel{2,t1}}. Before each of the three gated sends the client reads a nondeterministic number k of the
+     * messages the server had sent before the governing latch (0 ≤ k ≤ those not yet read; the latch's {@code n} gives
+     * their number, so these receives never block), so each gated send is placed on its own among the visible receives
+     * of the messages queued before its latch, in fifo order. Every other receive is visible and never takes a latch.
+     * Then it reads until stream 1 has closed and request 2 is answered, {@code !Get{3}}, waits for request 3's answer,
+     * and {@code !Shutdown}.
+     */
+    private static void clientBetween(Tid server, Tid sub5, Tid sub6) {
+        Channel.send(M, server, new SendStream(1));
+        int[] got = {0};
+        boolean[] closedAnswered = {false, false};
+        int n = Channel.recv(M, Visibility.INVISIBLE, Latch.class, x -> true).n();
+        someOf(n, got, closedAnswered);
+        Channel.send(M, sub5, new Go(T1));
+        someOf(n, got, closedAnswered);
+        Channel.send(M, sub6, new Go(T1));
+        n = Channel.recv(M, Visibility.INVISIBLE, Latch.class, x -> true).n();
+        someOf(n, got, closedAnswered);
+        Channel.send(M, server, new Cancel(2, T1));
+        while (!(closedAnswered[0] && closedAnswered[1])) {
+            take(got, closedAnswered);
+        }
+        Channel.send(M, server, new Get(3, T1));
+        while (reqOf(Channel.recv(M, m -> !(m instanceof Latch))) != 3) {
+            // other requests' messages are consumed
+        }
+        Channel.send(M, server, new Shutdown());
+    }
+
+    /** Experiment 6: one visible receive (never a latch); notes stream 1's close and request 2's answer. */
+    private static void take(int[] got, boolean[] closedAnswered) {
+        MpMessage m = Channel.recv(M, x -> !(x instanceof Latch));
+        got[0]++;
+        if (m instanceof StreamClose sc && sc.req() == 1) {
+            closedAnswered[0] = true;
+        } else if (reqOf(m) == 2) {
+            closedAnswered[1] = true;
+        }
+    }
+
+    /** Experiment 6: before a gated send, k of the {@code n - got} messages queued before the latch (no choice at 0). */
+    private static void someOf(int n, int[] got, boolean[] closedAnswered) {
+        int left = n - got[0];
+        int k = left == 0 ? 0 : Nondet.chooseIndex(left + 1);
+        for (int i = 0; i < k; i++) {
+            take(got, closedAnswered);
+        }
+    }
 
     /** The request a client-bound message answers or belongs to (executor messages: 0). */
     private static int reqOf(MpMessage m) {
@@ -832,10 +1131,23 @@ public final class A2ATaskFixed2 implements MpProgram {
      * Choices of {@link #callLlm} fixed in advance, used only to split an exploration into parts:
      * {@code message} a Message (1) or a task (2); {@code submit} the first report {@code Submit} (1)
      * or {@code Working} (2); {@code complete} {@code Completed} at once (1) or {@code Working} first
-     * (2); 0 leaves the choice free.
+     * (2); 0 leaves the choice free. Experiment 5: {@code auth} the outcome of branch (c), null when open
+     * ({@code auth-all}) or not an auth scenario; {@code rep1} the reduced cells' single {@code Working} before
+     * branch (c).
      */
-    private record Fixed(int message, int submit, int complete) {
+    private record Fixed(int message, int submit, int complete, Auth auth, boolean rep1) {
         static final Fixed NONE = new Fixed(0, 0, 0);
+
+        /**
+         * The legacy choices, with no auth choice.
+         *
+         * @param message the Message choice
+         * @param submit the first-report choice
+         * @param complete the Completed-at-once choice
+         */
+        Fixed(int message, int submit, int complete) {
+            this(message, submit, complete, null, false);
+        }
     }
 
     /** B's fixed choices for the delegation part (the Rust twin's launcher). */
@@ -901,6 +1213,135 @@ public final class A2ATaskFixed2 implements MpProgram {
                 return;
             } else {
                 throw new IllegalStateException("exec: unexpected " + m);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- experiment 5: exec branch (c) and the authority
+
+    /**
+     * {@link #callLlm} in an auth scenario: the same choices, except that the one choice "{@code Completed} or nothing
+     * more" after a {@code Working} report (the Rust twin's env.rs :184) is replaced by branch (c): {@code AuthRequired}
+     * to the server and {@code NeedCred} to the authority. The earlier {@code Completed}-at-once choice is untouched.
+     *
+     * @return true if branch (c) was taken (the executor now waits for the authority's answer)
+     */
+    private static boolean callLlmAuth(Tid server, Tid authority, String task, Fixed fx) {
+        if (choose(fx.message())) {
+            Channel.send(M, server, new Reply(task));
+            return false;
+        }
+        if (choose(fx.submit())) {
+            Channel.send(M, server, new Submit(task));
+        } else {
+            Channel.send(M, server, new Working(task));
+        }
+        if (choose(fx.complete())) {
+            Channel.send(M, server, new Completed(task));
+            return false;
+        }
+        // rep-1 (reduced cells): suppresses the additional Working before the interruption.
+        if (!fx.rep1()) {
+            Channel.send(M, server, new Working(task));
+        }
+        Channel.send(M, server, new AuthRequired(task));
+        Channel.send(M, authority, new NeedCred(task));
+        return true;
+    }
+
+    /**
+     * The executor in an auth scenario. On {@code Exec}: {@link #callLlmAuth} (variant n) or the scripted reports
+     * (variants a, b: a snapshot first in a, then {@code Working}, then branch (c) in place of the Rust twin's
+     * env.rs :209 choice). Without branch (c) its spontaneous reports end there and it sends {@code ExecDone}. In
+     * branch (c) it waits in its mailbox: on {@code Cred}, if no cancel has been answered, it reports {@code Completed}
+     * (c1) or {@code Working} then {@code Completed} (c2), as one handler's output, then {@code ExecDone}; after a
+     * cancel the credential is consumed without a report, then {@code ExecDone}; on {@code NoCred} (c0) only
+     * {@code ExecDone}. Every {@code CancelCb} is answered at once by one {@code Canceled}, also after {@code ExecDone}.
+     * On {@code Shutdown}: it shuts the authority down and ends; a {@code Shutdown} received while an answer is pending
+     * is remembered and acted on after the answer (cannot happen under the protocol: the server sends it only after
+     * {@code ExecDone}).
+     */
+    private void execAuth(Tid server, Tid authority, Fixed fx) {
+        boolean waiting = false;
+        boolean cancelAnswered = false;
+        boolean shutdownSeen = false;
+        String task = null;
+        while (true) {
+            MpMessage m = Channel.recv(M);
+            if (m instanceof Exec x) {
+                if (waiting) {
+                    throw new IllegalStateException("exec: a second Exec while a credential is awaited");
+                }
+                task = x.task();
+                if (llm) {
+                    waiting = callLlmAuth(server, authority, task, fx);
+                } else {
+                    if (submitFirst) {
+                        Channel.send(M, server, new Submit(task));
+                    }
+                    Channel.send(M, server, new Working(task));
+                    Channel.send(M, server, new AuthRequired(task));
+                    Channel.send(M, authority, new NeedCred(task));
+                    waiting = true;
+                }
+                if (!waiting) {
+                    Channel.send(M, server, new ExecDone(task));
+                }
+            } else if (m instanceof CancelCb cb) {
+                Channel.send(M, server, new Canceled(cb.task()));
+                cancelAnswered = true;
+            } else if (m instanceof Cred c) {
+                if (!waiting) {
+                    throw new IllegalStateException("exec: a credential nobody asked for");
+                }
+                if (!cancelAnswered) {
+                    if (fx.auth() == Auth.C0) {
+                        throw new IllegalStateException("exec: a credential under auth-c0");
+                    }
+                    boolean c2 = fx.auth() == null ? Nondet.chooseBoolean() : fx.auth() == Auth.C2;
+                    if (c2) {
+                        Channel.send(M, server, new Working(c.task()));
+                    }
+                    Channel.send(M, server, new Completed(c.task()));
+                }
+                Channel.send(M, server, new ExecDone(c.task()));
+                waiting = false;
+            } else if (m instanceof NoCred c) {
+                if (!waiting) {
+                    throw new IllegalStateException("exec: an answer nobody asked for");
+                }
+                Channel.send(M, server, new ExecDone(c.task()));
+                waiting = false;
+            } else if (m instanceof Shutdown) {
+                shutdownSeen = true;
+            } else {
+                throw new IllegalStateException("exec: unexpected " + m);
+            }
+            if (shutdownSeen && !waiting) {
+                Channel.send(M, authority, new Shutdown());
+                return;
+            }
+        }
+    }
+
+    /**
+     * The authority (hidden, auth scenarios only): on {@code NeedCred} it answers exactly one {@code Cred} (c1, c2)
+     * or {@code NoCred} (c0), per the {@code auth-} argument ({@code auth-all}: either); it ends on {@code Shutdown}
+     * from exec.
+     *
+     * @param exec the executor
+     * @param auth the fixed outcome, or null when open ({@code auth-all})
+     */
+    private static void authority(Tid exec, Auth auth) {
+        while (true) {
+            MpMessage m = Channel.recv(M);
+            if (m instanceof NeedCred n) {
+                boolean cred = auth == null ? Nondet.chooseBoolean() : auth != Auth.C0;
+                Channel.send(M, exec, cred ? new Cred(n.task()) : new NoCred(n.task()));
+            } else if (m instanceof Shutdown) {
+                return;
+            } else {
+                throw new IllegalStateException("authority: unexpected " + m);
             }
         }
     }
@@ -979,6 +1420,12 @@ public final class A2ATaskFixed2 implements MpProgram {
         private final Tid client;
         /** The subscriber (columns A-D), or null: requests 5 and 6 are its, every other request the client's. */
         private final Tid sub;
+        /** Experiment 6 ({@code sub-2}): the second subscriber, request 6's receiver; null otherwise. */
+        private final Tid sub6;
+        /** Experiment 6 ({@code cancel-between}): send the hidden latches ({@code Latch{n}}) to the client. */
+        private final boolean between;
+        /** Experiment 6: the subscribers' {@code Tap}s consumed so far. */
+        private int tapsSeen;
         private final Tid exec;
 
         /** This server, the receiver of its own {@code Tap}s (set at the start of {@link #run}). */
@@ -1003,6 +1450,12 @@ public final class A2ATaskFixed2 implements MpProgram {
 
         /** {@code End} from the subscriber has been received (harness protocol). */
         private boolean end;
+        /** Experiment 6 ({@code sub-2}): {@code sub6}'s {@code SubEnd{6}} received. */
+        private boolean end6;
+        /** Experiment 6 ({@code cancel-between}): the messages sent to the client so far (the latches' {@code n}). */
+        private int sentToClient;
+        /** Experiment 6 ({@code cancel-between}): a latch is due at the end of this step, after its outputs. */
+        private boolean latchAfterFlush;
 
         /** {@code InMemoryTaskStore}: the stored state of {@code t1}, or null when absent. */
         private State stored;
@@ -1016,17 +1469,31 @@ public final class A2ATaskFixed2 implements MpProgram {
         /** Cancel callbacks sent and not yet answered by a {@code Canceled}. */
         private int callbacksOutstanding;
 
-        Server(Tid client, Tid sub, Tid exec) {
+        /** Experiment 5: an auth scenario; the end condition then also waits for {@code ExecDone} (the harness protocol). */
+        private final boolean auth;
+
+        /** Experiment 5: {@code ExecDone} from the executor has been received (auth scenarios). */
+        private boolean execDone;
+
+        Server(Tid client, Tid sub, Tid exec, boolean auth) {
+            this(client, sub, null, exec, auth, false);
+        }
+
+        Server(Tid client, Tid sub, Tid sub6, Tid exec, boolean auth, boolean between) {
             this.client = client;
             this.sub = sub;
+            this.sub6 = sub6;
+            this.between = between;
             this.exec = exec;
+            this.auth = auth;
         }
 
         void run() {
             if (sub != null) {
                 self = MpProcess.self();
             }
-            while (!(shutdown && callbacksOutstanding == 0 && (sub == null || end) && pending.isEmpty())) {
+            while (!(shutdown && callbacksOutstanding == 0 && (sub == null || (end && (sub6 == null || end6))) && pending.isEmpty()
+                    && (!auth || execDone))) {
                 MpMessage m = Channel.recv(M);
                 if (m instanceof Shutdown) {
                     shutdown = true;
@@ -1056,6 +1523,26 @@ public final class A2ATaskFixed2 implements MpProgram {
                     onDisconnect(r);
                 } else if (m instanceof End) {
                     end = true;
+                } else if (m instanceof SubEnd se) {
+                    if (se.req() != 6 || sub6 == null || end6) {
+                        throw new IllegalStateException("server: one SubEnd{6} from sub6, got " + se);
+                    }
+                    end6 = true;
+                } else if (m instanceof AuthRequired) {
+                    // a2a-java 3f321f1c: requiresAuth() emits a status update whose final flag is the state's
+                    // isFinal(), false for AUTH_REQUIRED (AE 450-462, 128); the bus commits it under the same guard
+                    // as Working (MEBP 284-290, TM 285-296) and distributes it to every child. A stream's consumer
+                    // forwards it and stays open (EC 249, 256, 337-340): consumeAtStream closes only at a final
+                    // state, and the timed close of an interrupted stream (EC 193, 210-213) is removed with every
+                    // timeout (C8). The subscribe check (DRH 1364-1370) and the cancel path (DRH 726-797) read the
+                    // stored state through isFinal, which AuthRequired passes, so they need no arm of their own.
+                    processEvent(Event.status(State.AuthRequired));
+                } else if (m instanceof ExecDone) {
+                    execDone = true;
+                    if (between) {
+                        // The turn has ended: the hidden latch lets the client send its Go's.
+                        latchAfterFlush = true;
+                    }
                 }
                 flush();
             }
@@ -1085,10 +1572,20 @@ public final class A2ATaskFixed2 implements MpProgram {
                 int i = lanes.size() == 1 ? 0 : Nondet.chooseIndex(lanes.size());
                 List<MpMessage> lane = lanes.get(i);
                 MpMessage out = lane.remove(0);
-                Channel.send(M, to(reqOf(out)), out);
+                Tid dst = to(reqOf(out));
+                if (dst.equals(client)) {
+                    sentToClient++;
+                }
+                Channel.send(M, dst, out);
                 if (lane.isEmpty()) {
                     lanes.remove(i);
                 }
+            }
+            if (latchAfterFlush) {
+                // As the Rust twin's Gate::after: the latch goes last in its step, hidden, with the count of the
+                // messages sent to the client before it.
+                latchAfterFlush = false;
+                Channel.send(M, Visibility.INVISIBLE, client, new Latch(sentToClient));
             }
         }
 
@@ -1097,6 +1594,9 @@ public final class A2ATaskFixed2 implements MpProgram {
 
         /** The harness's routing: requests 5 and 6 to the subscriber, every other request to the client. */
         private Tid to(int req) {
+            if (req == 6 && sub6 != null) {
+                return sub6;
+            }
             return (req == 5 || req == 6) && sub != null ? sub : client;
         }
 
@@ -1146,6 +1646,10 @@ public final class A2ATaskFixed2 implements MpProgram {
             // Subscribe-window fix: the child was attached at ?Subscribe; the self-message is only discharged
             // (as the Rust twin's early branch). No SDK counterpart.
             pending.remove(r.req());
+            if (between && ++tapsSeen == 2) {
+                // Both subscriptions are attached: the hidden latch lets the client cancel.
+                latchAfterFlush = true;
+            }
         }
 
         /**

@@ -114,15 +114,15 @@ task). Subscribe is two steps in all three programs: `?Subscribe{req,task}` take
 `TaskItem{req,task,state}`, then sends `Tap{req}` to itself; a refusal answers `SubErr{req,code}` and sends no `Tap`.
 The spec program snapshots the committed state and activates the stream at `?Tap`; the a2a-rs rewrite snapshots the
 stored state and attaches at `?Subscribe`, so its `Tap` is inert and window items go out in their publication step;
-the a2a-java rewrite loses the items published between its snapshot and its `?Tap`, as the source does (MAP-java.md
-§11.9, plan/case-studies/a2a); results in RESULTS-5.md. Design: `plan/case-studies/a2a/SPEC-DESIGN-4.md`; vocabulary and harness: `VOCAB-4.md`.
+the a2a-java rewrite loses the items published between its snapshot and its `?Tap`, as the source does. The
+vocabulary is `rust/src/msgs.rs` and the harness `rust/src/env.rs`.
 
 ARGS: `<spec|impl|implf>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]`. Columns: A the subscriber
 subscribes after the client's `Go`; B the client disconnects right after `Go`/`NoGo`; C the subscriber disconnects and
 re-subscribes (round 2); D the subscriber subscribes at once. `part` splits by the executor's first choice (Message,
 Task first, status first), `done` by the completion signal; both are the existing `Fixed` mechanism. On `NoGo` the
 subscriber still subscribes with the fixed id `t1`. Every legacy ARGS form keeps its meaning; the old exports are
-byte-identical (`plan/case-studies/a2a/PHASE2-STEP1.md`). Spawn: `server` spawns `exec`, `sub`, then `client`; requests
+byte-identical. Spawn: `server` spawns `exec`, `sub`, then `client`; requests
 5 and 6 route to `sub`; the server ends after `Shutdown` from the client, `End` from `sub` and every `CancelCb`.
 
 New messages (`msgs.rs`; Java mirrors field for field): `Subscribe{req,task}`, `Disconnect{req}`, `End`, `Tap{req}`
@@ -132,7 +132,7 @@ variant (`TaskNotFound`, `UnsupportedOperation`, `Other`), `Go{task}`, `NoGo`.
 Scripts (`scripts/`, run with `python3 -I`): `classify4.py` labels each uncovered word of a `conf-join --decide` output
 with the class of SPEC-DESIGN-4 §1.7 it witnesses, replaying the server word through `sim4.py` (a port of the spec
 program's server); `joinfmt4.py` reads the join output; `twin4.py` decomposes a twin join (Rust vs Java) by the spec's
-verdict per word; `classify4_test.py` is the unit test. Results: `plan/case-studies/a2a/RESULTS-5.md`.
+verdict per word; `classify4_test.py` is the unit test.
 
 Reproduce (experiment 4, one cell; from `rust`, `R` the Rust binary, `J` conf-join as in "Joins by hand"; the Java
 launcher as in the Java section with the same ARGS string):
@@ -145,10 +145,9 @@ $J --decide spec.jsonl rust.jsonl > join.out; python3 -I ../scripts/classify4.py
 ```
 
 The spec export of this cell has 1,731,323 observations (57 s on 16 threads, 6 GB); its join took 97 min and 38 GB
-with TraceForge 191f521's conf-join and about 4 min with the index fix (plan/case-studies/a2a/log/e4/cjprof/CJ-PERF.md).
+with TraceForge 191f521's conf-join and about 4 min with the index fix (TraceForge 7c6a4bb).
 The 15 round-1 cells are the three columns a, b, d times the parts msg, tasks/done-yes, tasks/done-no, taskw/done-yes,
 taskw/done-no; the Java cells use `A2ATaskFixed:impl,n,col-*,part-*[,done-*]` under `must` with `--split 16 --k 16`.
-Results per cell: plan/case-studies/a2a/RESULTS-5.md.
 
 ### The subscribe-window fix (`A2ATaskFixed2`)
 
@@ -160,7 +159,134 @@ subscribe path changes: ARGS forms without a subscriber do not reach it, and the
 byte-identical to `A2ATaskFixed`'s.
 Against the spec, all 15 round-1 cells have 0 uncovered words (the window losses and the late taps are gone, no new
 class); for example `A2ATaskFixed2:impl,n,col-a,part-tasks,done-no` exports 3,465 lines and its join takes about
-4 min and 20 GiB. Line-by-line map of the change: MAP-java.md §11.11 (plan/case-studies/a2a).
+4 min and 20 GiB.
+
+## Experiment 5: in-task authorisation (AuthRequired)
+
+ARGS `<spec|implf>,n,<col-a|col-d>,<auth-c0|auth-c1|auth-all>[,cancel-auth],part-taskw,done-no[,rep-1]`: the executor
+reports `AuthRequired` and asks a hidden authority for a credential (`c0`: none, `c1`/`c2`: granted); `cancel-auth`
+lets the client cancel while the task waits for it; `rep-1` reports one spontaneous `Working` before `AuthRequired`
+instead of two (reduced coverage; the full cells are too large to export). The Java rewrites `A2ATaskFixed` and
+`A2ATaskFixed2` take the same fields (`impl,…`).
+
+Results (the rep-1 cells `c0`, `c1`, `ca` and `col-d`; `conf-join --merge --decide`, each uncovered word classified by
+`scripts/classify5.py`):
+- `A2ATaskFixed2` conforms in all four cells;
+- `A2ATaskFixed` violates in all four, every uncovered word its subscribe-window loss (`e4:v-window`);
+- `implf` (a2a-rs): every uncovered word is excused (the auth predicates, or the experiment-4 `Err` ending), except
+  54 words each in `c0` and `col-d`, labelled `l-R4-final-task` (a stream closed right after its final Task item).
+
+### Experiment 5: classification (`scripts/classify5.py`)
+
+Words: `ws` is an uncovered rewrite observation's server word, `wc` its client word.
+
+**Switches** of the specification program, all on: O1, the executor's `AuthRequired` status item is optional; O2,
+`ExecDone` is a release point for deferred tails; O4, a cancel may be refused also at `AuthRequired`.
+
+**Transitions** (`scripts/sim5.py` replays them): T2A/T2A′, the executor's `AuthRequired` report from Submitted or
+Working; TX, `ExecDone` (once, auth scenarios only, no output of its own); T2W, `Working` again from `AuthRequired`;
+T3b/T3c, `Completed`/`Reply` from `AuthRequired`; T4b, the cancel options (including the refusal at `AuthRequired`);
+T7, the server also waits for `ExecDone` before it ends.
+
+**Definitions.**
+- An *AuthRequired item on r* is a send `Status{r,t1,AuthRequired,false}`, or, for r in 5/6, the snapshot
+  `TaskItem{r,t1,AuthRequired}` sent in the `?Subscribe{r}` step.
+- An *early close of r at (i, j)* is an AuthRequired item on r at position i of `ws` and a send `StreamClose{r}` at j > i
+  such that:
+  1. no send on r lies strictly between i and j;
+  2. j is in i's step or a later one, and the state committed after the receive of j's step is `AuthRequired` (so a
+     close inside a `?W3`, committing `?C` or cancel-commit step is not one);
+  3. no send on r follows j.
+- *spec⁺* is the specification program with one extra transition: after a step whose committed state is `AuthRequired`,
+  if stream 1 has carried an AuthRequired item and nothing after it, the server may close stream 1, which is then owed
+  nothing. *spec⁺⁺* allows the same on every stream (for 5 and 6 also right after the snapshot in `?Subscribe{r}`).
+- A *covered prefix* is a prefix of the server word of an execution of the spec export.
+
+**Predicates.**
+- (b) holds iff:
+  1. `ws` has an early close of stream 1 at (i, j), i the first AuthRequired item on stream 1;
+  2. `ws[..i]` is a covered prefix;
+  3. no send on stream 1 follows j;
+  4. `ws` is a word of spec⁺ whose extra transition is taken at j only;
+  5. `wc` is consistent: `?Status{1,…,AuthRequired,false}` then `?StreamClose{1}`, then `!Get{3}`, `?GetOk{3}` and
+     `!Shutdown`.
+- (b′) holds iff `ws` has an early close, `ws[..i]` is covered for the first one, and `ws` is a word of spec⁺⁺ in which
+  every extra close is an early close of its own stream.
+
+**Notes (never an excuse).** The experiment-4 *TT placement*: a snapshot first sent in the `?Tap{r}` step and then
+closed (`d-TT-placement` or `d-TT-snapshot-instant`, with `n-early-close-after-TT`).
+
+**Verdict rule.** Every residual gets exactly one verdict:
+- `verdict-excused-auth`: (b) or (b′) holds (labels `R2-b`, `R2-bp`);
+- `verdict-excused-e4`: otherwise every experiment-4 label (classify4.py's classes, prefixed `e4:`) is a `d-…`
+  difference or a named blocked kind (K1, K2, or `Ma` with `d-Ma`);
+- `verdict-finding`: anything else.
+
+**Label `l-R4-final-task`** (a hit of the specification's labelled restriction R4, not a verdict): a stream r gets a
+`TaskItem{r,…}` that is not its first item, then `StreamClose{r}`, with no send on r between (a final Task snapshot
+before the close). The protocol text is ambiguous here (it allows "a final Task snapshot before closing" for HTTP+JSON,
+against the closed list of stream contents), so the label marks the residual and leaves its verdict as it is.
+
+**Blocked kinds.** K1: with credential branch c0 and no effective cancel, stream 1 stays open (client, sub, server,
+executor and authority wait). K2: a terminal state's deferred tail that every later release point keeps. No other
+blocked kind occurs in the auth cells.
+
+**Limits.** The predicates excuse a close; they never demand one, and they apply to rewrite ⊆ spec only.
+
+**Hand counts** (exact, on two slices): R1 (cell `c0`, server words with no `Status{_,t1,Working,false}`): 79 blocked
+server words at rep-1 (127 at full size), 2 client and 5 sub words; R2 (cell `ca`, no `Working` and no `AuthRequired`
+published, `StreamClose{1}` sent in the `?Completed` step): 5 940 completed server words at rep-1 (8 616 at full size),
+2 client and 7 sub words.
+
+
+## Experiment 6: a cancel between turns with two parked subscriptions (S:668)
+
+One cell, ARGS `<spec|implf>,n,col-a,auth-c0,part-tasks,done-no,rep-0,cancel-between,sub-2[,fix668|,union]`:
+- **Roles:** visible `client`, `server`, `sub` (stream 5) and `sub6` (stream 6); `exec` stays hidden.
+- **Run:** both subscriptions attach at `AuthRequired`. G6, a hidden latch built from invisible messages, lets the
+  client's single `Cancel` go only after the server has consumed both `Tap`s. `sub` ends with `End`, `sub6` with
+  `SubEnd{6}`, and the server shuts down after both.
+- **Refusals:** `cancel-between` (and so M22-E6, the supplied-cancel-event debt) is refused outside this exact cell.
+
+Variants:
+- `implf`: the a2a-rs port.
+- `fix668`: the port with the D3a fix (the cancel reaches every parked subscription).
+- `union`: the spec's labelled acceptance union (the experiment-5 spec⁺ early close of stream 1, R4 final snapshots; never
+  the core program).
+
+Conformance tests and their expected verdicts (`conf-join --merge --decide SPEC IMPL`):
+
+| spec | impl | expected |
+|---|---|---|
+| `spec,…,sub-2` | `implf,…,sub-2` | violation: every uncovered word classified `s668-r` (a parked stream gets `TaskItem(Canceled)` and its close without `Status{r,t1,Canceled,true}`; `scripts/classify6.py`) |
+| `spec,…,sub-2,union` | `implf,…,sub-2,fix668` | conforms |
+| `spec,…,sub-2` | the a2a-java export of the same ARGS (`impl,…`) | conforms (Java routes the cancel through the task's queue and bus) |
+
+The R6-1 slices of the spec export (distinct words per role):
+- core: 30 240 server / 3 client / 1 sub / 1 sub6;
+- the fixed path: 1 440 / 1 / 1 / 1.
+
+The `fix668` implf export alone gives 1 440 / 1 / 1 / 1, all done.
+
+### Experiment 6: classification (`scripts/classify6.py`)
+
+The cell: both subscriptions attach while the task is `AuthRequired`; G6 lets the client's `Cancel` go only after the
+server has consumed both `Tap`s. `?X` is the server's receive of the executor's `Canceled` report.
+
+**Debt (M22-E6).** Every stream active at `?X` (opened and not yet closed before the step's first send), stream 1
+included, owes `Xr = Status{r,t1,Canceled,true}`; only that status discharges the debt, a snapshot does not.
+
+**Labels.**
+- `s668-r`: stream r owed `Xr`, got `TaskItem{r,t1,Canceled}` and `StreamClose{r}` without it, while another stream
+  was active at `?X` (the protocol's broadcast rule, S:668);
+- `sd5b-early-close-1`: stream 1 closed directly after its AuthRequired status while the task is still `AuthRequired`
+  (the experiment-5 (b) reading);
+- `r4-final-task-r`: R4's optional final snapshot on r, only after `Xr` or where r owed none;
+- `owed-snapshot-only-r`: r owed `Xr` and closed with a snapshot only, no other stream active.
+
+**Verdict** (one): `finding-s668` if any `s668-r`; else `reading` for `sd5b-early-close-1` or an R4 label; else
+`unclassified` (also whenever `owed-snapshot-only-r` is present).
+
 
 ## Joins by hand
 
