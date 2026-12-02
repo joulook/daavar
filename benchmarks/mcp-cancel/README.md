@@ -6,8 +6,11 @@ modelcontextprotocol/modelcontextprotocol `d4b317231161ee96d3eefb2448bda4230c76f
 basic/patterns/progress.mdx, basic/index.mdx, schema/2026-07-28/schema.ts); Rust core modelcontextprotocol/rust-sdk
 `165f8fd514afb8f6d1be3e86260ee9abfce58541` (rmcp); Java core modelcontextprotocol/java-sdk
 `779893c0706b01ad565e8768b4a1dbe4367eb058` (modern stack). Fixed rewrites: the same cores with the patches proposed
-upstream applied: for rmcp, the fix commit `7d6c30ed332fd99953ebccdb7469e41d6ecd9cf8` in github.com/joulook/rust-sdk
-(on upstream main `86c65108`, whose server files equal the pin's); for java-sdk, the fix commit
+upstream applied: for rmcp, the fix as merged upstream: modelcontextprotocol/rust-sdk main
+`50fc08ad8bc3f15744431720cd959efc6a08390e` (PR #1549, issue #1548; the squash of the pull request's head `bb35e30`,
+same tree), whose progress gates are per request; the fix was first rewritten from the fork commit
+`7d6c30ed332fd99953ebccdb7469e41d6ecd9cf8` (github.com/joulook/rust-sdk, on upstream main `86c65108`); for java-sdk,
+the fix commit
 `69e6cd1e8fa3031b7c478782ed30afc051372a58` in github.com/joulook/java-sdk (on upstream main `779893c0`, the pin).
 
 **Tools:** TraceForge `387e30d` (feat/conformance), JMC `5ad3c7b4`. Each rewrite cites its source lines in its
@@ -20,7 +23,8 @@ header and comments; `rust/src/spec.rs` cites the specification text it follows.
 | spec | `rust/src/spec.rs` | the MCP specification text only |
 | spec-nom10 | `rust/src/spec.rs` with `nom10` | spec with its flush restriction SD-M10 lifted (Vocabulary); the reference for the threaded models |
 | impl (Rust) | `rust/src/imp.rs` | rmcp server core |
-| implf (Rust) | `rust/src/imp_fixed.rs` | rmcp server core at the fix commit `7d6c30e` (github.com/joulook/rust-sdk) |
+| implf (Rust) | `rust/src/imp_fixed.rs` | rmcp server core with the merged fix (rust-sdk main `50fc08a`): one progress gate per request |
+| implf0 (Rust) | `rust/src/imp_fixed.rs` | the same core with one progress gate per token, as in the pull request before its review (`a1f35db`) |
 | impl (Java) | `java/bench/mcp_cancel/McpCancel.java` | java-sdk server core |
 | impl (Java, fixed) | `java/bench/mcp_cancel/McpCancelFixed.java` | java-sdk server core at the fix commit `69e6cd1e` (github.com/joulook/java-sdk) |
 | mutant1-3 | `rust/src/spec.rs` with `mutant > 0`, run on the impl side | deliberately wrong variants of spec |
@@ -89,12 +93,13 @@ S1, all 1 517), which is not a defect of the SDK. Their joins therefore use `spe
 
 ## ARGS
 
-`<spec|spec-nom10|impl|implf|implt|impltf|impltp|impltfp|mutant1|mutant2|mutant3>[,<h1><h2>]`:
+`<spec|spec-nom10|impl|implf|implf0|implt|impltf|impltp|impltfp|mutant1|mutant2|mutant3>[,<h1><h2>]`:
 - `<h1>` ∈ `a b c x` is handler1's branch; `<h2>` ∈ `a b x` is handler2's;
 - `x` = nondeterministic; the default is `xx`.
 - an optional third field selects the spec's reading of the cancellation rule: `s0` strict (the default), `s1`
   (sent = handed to the writer), `s2` (a request completed before the cancel is exempt), `s3` (both);
-- an optional fourth field `c2` lets the client also cancel request 2 (Rust only; `implf` was not measured with it);
+- an optional fourth field `c2` lets the client also cancel request 2 (Rust only; `implf` was not measured with it),
+  or `ru` selects the token-reuse client (`spec`, `implf`, `implf0` only; see "Token reuse");
 - `spec-nom10` takes the spec's fields (pair, reading, `c2`) and is refused on the impl side (exit 2);
 - `implf` runs the fixed rmcp rewrite (`imp_fixed.rs`); the fixed Java rewrite is the class `McpCancelFixed` with
   McpCancel's ARGS (`impl[,<h1><h2>]`).
@@ -317,9 +322,51 @@ tagged with the patterns the threaded models were expected to add (`reorder`, `d
 python3 java/scripts/compare_words.py hand.jsonl projected.jsonl --witnesses 3
 ```
 
+## Token reuse and the coverage check
+
+The cell `ru` (`env::client_reuse`): the client sends `Call{1,"t1"}`, cancels request 1, then sends `Call{2,"t1"}`,
+naming request 1's progress token again (valid: a token must be unique only among active requests). With handler1 in
+(c), request 1's handler keeps running after the cancel. A per-token gate (`implf0`) closes the token's gate at the
+cancel, and request 2 joins the closed gate: its progress is dropped and its handler told `Cancelled`. The per-request
+gate (`implf`) keeps request 2's progress.
+
+The inclusion join cannot tell the two apart: the specification lets a server drop any progress, and the handlers are
+not observed. `implf0 ⊆ spec` and `implf ⊆ spec` (`--decide`, reading `s0`) conform, 0 uncovered, in the cells `cx`,
+`xx`, `ca`, `cb` with `ru`. Without `ru` the two rewrites export the same words (checked in `xx,s0`, `xx,s0,c2`,
+`xx,s2`, `cx,s0`, `xb,s1`).
+
+The coverage check: `scripts/reuse_slice.py` splits the spec words of a reuse cell with handler1 in (c) into W
+(request 2's progress is written) and D (it is not); the reverse join of each part against an implementation counts
+the slice words it produces (`conf-join IMPL W.jsonl`). A required behaviour: some W word must be produced.
+
+| cell | W words | produced by implf0 | produced by implf | D words | produced by implf0 | produced by implf |
+|---|---|---|---|---|---|---|
+| `cx` | 1 354 | **0** | 18 | 156 | 15 | 0 |
+| `ca` | 174 | **0** | 8 | 69 | 7 | 0 |
+| `cb` | 1 180 | **0** | 10 | 87 | 8 | 0 |
+
+`implf0` never writes request 2's progress while request 1's handler runs; every word `implf` exports in these cells
+is in W (18, 8 and 10 words). One implementation covers a small part of the specification's words (the flush choices
+of the spec program), so the check is that W is reached at all.
+
+## Conformance tests for the rmcp fix
+
+Upstream pins: the violating rewrite `impl` follows rust-sdk `165f8fd`; the fix's own tests fail on the pre-fix main
+`181cb98`. The fixed rewrite `implf` follows the merged fix, rust-sdk main `50fc08a` (#1549, the squash of its head
+`bb35e30`, same tree).
+
+- **Violating (before the fix):** `impl` (`imp.rs`, rust-sdk `165f8fd`) against `spec`: the "before" column of the
+  Rust table above (uncovered words in every measured pair and reading, e.g. `aa`: S0 302, S1 123, S2 201, S3 123).
+- **Fixed:** `implf` against `spec`: the "after" column; S1, S2 and S3 0 uncovered, S0 only T3 (a request completed
+  before its cancel).
+- **The hand-rewrite check used as the pull request's test:** `implf ⊆ spec` with `--decide` for the pairs `aa`, `ab`,
+  `ba`, `ca`, `cb` under `s0`-`s3` and `bb`, `xx` under `s0`. Re-run with `implf` as merged (rust-sdk main `50fc08a`):
+  every pair gives the "after" column's words and uncovered counts.
+
 ## Upstream
 
 | Finding | Issue | Pull request |
 |---|---|---|
-| Progress written after `notifications/cancelled` was read (rmcp) | to be filed | to be filed |
+| Progress written after `notifications/cancelled` was read (rmcp) | modelcontextprotocol/rust-sdk#1548 (closed) | #1549, merged 2026-12-02 (main `50fc08a`) |
+| A progress frame left partial when its send is abandoned mid-flush (rmcp stdio; introduced by #1549) | follow-up: <issue> | to be filed |
 | A request's output written after `notifications/cancelled` was read (java-sdk, modern stdio transport) | to be filed | to be filed |

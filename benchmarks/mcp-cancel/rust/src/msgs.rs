@@ -103,4 +103,8 @@ pub struct Args {
     /// `true`: the specification program with its flush restriction SD-M10 lifted (selector
     /// `spec-nom10`, spec side only; see spec.rs). Default `false`.
     pub nom10: bool,
+    /// `true`: the token-reuse cell (fourth field `ru`; `spec`, `implf` and `implf0` only): the
+    /// client cancels request 1, then sends request 2 naming request 1's progress token (see
+    /// `env::client_reuse`). Default `false`.
+    pub reuse: bool,
 }

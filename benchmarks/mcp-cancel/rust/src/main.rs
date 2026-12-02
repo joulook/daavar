@@ -19,9 +19,10 @@
 //!
 //! All run the same client and handlers (`env.rs`) and the same messages (`msgs.rs`).
 //!
-//! ARGS: `<spec|spec-nom10|impl|implf|implt|impltf|impltp|impltfp|mutant1|mutant2|mutant3>[,<h1><h2>[,<reading>]]` (one comma-separated argument);
+//! ARGS: `<spec|spec-nom10|impl|implf|implf0|implt|impltf|impltp|impltfp|mutant1|mutant2|mutant3>[,<h1><h2>[,<reading>]]` (one comma-separated argument);
 //! `<reading>` is the specification's reading of the cancellation rule, `s0` (strict, the default),
-//! `s1`, `s2` or `s3` (see spec.rs); a fourth field `c2` lets the client also cancel request 2. `<h1>`
+//! `s1`, `s2` or `s3` (see spec.rs); a fourth field `c2` lets the client also cancel request 2, or `ru`
+//! selects the token-reuse client (`env::client_reuse`; `spec`, `implf`, `implf0` only). `<h1>`
 //! is handler1's branch, `a`, `b`, `c` or `x` (any of the three); `<h2>` is handler2's, `a`, `b` or
 //! `x` (either). The default is `xx`: every branch nondeterministic. The first field names the side
 //! the arguments are meant for, except `mutant<n>`, which selects the impl-side program.
@@ -46,7 +47,7 @@ use msgs::{Args, Branch};
 
 const PROGRAM: &str = "mcp-cancel";
 const USAGE: &str =
-    "`<spec|spec-nom10|impl|implf|implt|impltf|impltp|impltfp|mutant1|mutant2|mutant3>[,<a|b|c|x><a|b|x>[,s0|s1|s2|s3[,c2]]]`";
+    "`<spec|spec-nom10|impl|implf|implf0|implt|impltf|impltp|impltfp|mutant1|mutant2|mutant3>[,<a|b|c|x><a|b|x>[,s0|s1|s2|s3[,c2|ru]]]`";
 
 /// Reports a bad argument: the reason and the usage line on stderr, exit 2 (the usage convention:
 /// a program never panics on its arguments).
@@ -60,8 +61,10 @@ fn usage(why: String) -> ! {
 enum Imp {
     /// `impl` (`imp.rs`), and `spec`, `mutant<n>` (which do not use it).
     Plain,
-    /// `implf` (`imp_fixed.rs`).
+    /// `implf` (`imp_fixed.rs`, per-request gates: rust-sdk 7c70f43).
     Fixed,
+    /// `implf0` (`imp_fixed.rs`, per-token gates: rust-sdk a1f35db, before the PR #1549 review).
+    FixedPerToken,
     /// `implt` (`imp_threaded.rs`).
     Threaded,
     /// `impltf` (`imp_threaded_fixed.rs`).
@@ -84,6 +87,7 @@ fn parse(args: &[String]) -> (Args, Imp) {
     // `implf`, `implt` and `impltf` run their programs on the impl side.
     let imp = match f[0] {
         "implf" => Imp::Fixed,
+        "implf0" => Imp::FixedPerToken,
         "implt" => Imp::Threaded,
         "impltf" => Imp::ThreadedFixed,
         "impltp" => Imp::ThreadedPred,
@@ -91,7 +95,7 @@ fn parse(args: &[String]) -> (Args, Imp) {
         _ => Imp::Plain,
     };
     let mutant = match f[0] {
-        "spec" | "spec-nom10" | "impl" | "implf" | "implt" | "impltf" | "impltp" | "impltfp" => 0u8,
+        "spec" | "spec-nom10" | "impl" | "implf" | "implf0" | "implt" | "impltf" | "impltp" | "impltfp" => 0u8,
         "mutant1" => 1,
         "mutant2" => 2,
         "mutant3" => 3,
@@ -115,13 +119,17 @@ fn parse(args: &[String]) -> (Args, Imp) {
         "s3" => 3,
         r => usage(format!("unknown reading `{r}`")),
     };
-    let cancel2 = match f.get(3).copied() {
-        None => false,
-        Some("c2") => true,
+    let (cancel2, reuse) = match f.get(3).copied() {
+        None => (false, false),
+        Some("c2") => (true, false),
+        Some("ru") => (false, true),
         Some(x) => usage(format!("unknown option `{x}`")),
     };
+    if reuse && !matches!(f[0], "spec" | "implf" | "implf0") {
+        usage(format!("`ru` is for `spec`, `implf` and `implf0` only, not `{}`", f[0]));
+    }
     let nom10 = f[0] == "spec-nom10";
-    (Args { h1: b(v[0], true), h2: b(v[1], false), mutant, reading, cancel2, nom10 }, imp)
+    (Args { h1: b(v[0], true), h2: b(v[1], false), mutant, reading, cancel2, nom10, reuse }, imp)
 }
 
 fn main() -> ExitCode {
@@ -141,6 +149,7 @@ fn main() -> ExitCode {
                 } else {
                     match imp {
                         Imp::Fixed => env::entry(p, imp_fixed::server),
+                        Imp::FixedPerToken => env::entry(p, imp_fixed::server_per_token),
                         Imp::Threaded => imp_threaded::entry(p),
                         Imp::ThreadedFixed => imp_threaded_fixed::entry(p),
                         Imp::ThreadedPred => imp_threaded_pred::entry(p),

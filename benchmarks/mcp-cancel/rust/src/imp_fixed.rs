@@ -41,6 +41,10 @@
 //! of a request (its response reaching the loop, dispatched or dropped, `service.rs:1752`) removes
 //! an open gate, so that progress still pending under it drains, and keeps a closed gate as a
 //! tombstone among the last 1024 (`InboundProgress::finish` `service.rs:707-734`).
+//! That is the per-token gate of rust-sdk a1f35db (selector `implf0`). Since 7c70f43 (the PR #1549
+//! review: a request cancelled while its handler kept running closed the gate of a token that a
+//! later request reused) each request has its own gate, and a handler's progress is held by its own
+//! request's gate (selector `implf`, `RequestGates`); the line numbers above are a1f35db's.
 //!
 //! A handler that sent a progress notification is suspended until the loop answers it
 //! (`service.rs:1055-1065`): after the write (`service.rs:1717-1727`), or at once with `Cancelled`
@@ -90,10 +94,11 @@ struct TokenGate {
     live: Vec<u32>,
 }
 
-/// `InboundProgress` (`service.rs:643-734`). A gate (`ProgressGate`, `service.rs:605-624`) is an
+/// `InboundProgress` as at rust-sdk a1f35db (`service.rs:643-734`), selector `implf0`: one gate
+/// per token, shared by the requests naming it. A gate (`ProgressGate`, `service.rs:605-624`) is an
 /// index into `closed`; a pending gated write keeps the index of the gate it was dispatched
 /// under, as rmcp's future keeps its clone of the gate (`service.rs:1794`).
-struct InboundProgress {
+struct TokenGates {
     by_token: Vec<TokenGate>,
     by_request: Vec<(u32, String)>,
     /// The tokens kept only for a cancelled request, oldest first; each at most once.
@@ -103,9 +108,9 @@ struct InboundProgress {
     closed: Vec<bool>,
 }
 
-impl InboundProgress {
+impl TokenGates {
     fn new() -> Self {
-        InboundProgress {
+        TokenGates {
             by_token: Vec::new(),
             by_request: Vec::new(),
             cancelled: VecDeque::new(),
@@ -193,9 +198,140 @@ impl InboundProgress {
     }
 }
 
-/// A pending write: the message and, for a gated progress write, its gate.
+/// One entry of `InboundProgress::by_request` at rust-sdk 7c70f43 (`RequestGate`): the request,
+/// its token, its gate (an index into `closed`) and whether its handler is still running.
+struct RequestGate {
+    id: u32,
+    token: String,
+    gate: usize,
+    live: bool,
+}
+
+/// `InboundProgress` at rust-sdk 7c70f43 (the PR #1549 review fix), selector `implf`: one gate per
+/// request. A progress notification sent from a handler carries its request's id
+/// (`ORIGINATING_REQUEST`), here the `req` of `Prog`, and is held by that request's gate when that
+/// request named the token; otherwise by the gate of the newest request that named the token. A
+/// cancelled request's gate is kept after its handler finished, up to `capacity` of them, and is
+/// forgotten when a new request names its token.
+struct RequestGates {
+    /// Oldest first, so the newest request naming a token is the last entry with it.
+    by_request: Vec<RequestGate>,
+    /// The cancelled requests kept after their handlers finished, oldest first.
+    cancelled: VecDeque<u32>,
+    capacity: usize,
+    closed: Vec<bool>,
+}
+
+impl RequestGates {
+    fn new() -> Self {
+        RequestGates {
+            by_request: Vec::new(),
+            cancelled: VecDeque::new(),
+            capacity: CANCELLED_PROGRESS_TOKENS,
+            closed: Vec::new(),
+        }
+    }
+
+    fn insert(&mut self, id: u32, token: String) {
+        self.remove(id);
+        let finished: Vec<u32> =
+            self.by_request.iter().filter(|e| e.token == token && !e.live).map(|e| e.id).collect();
+        for earlier in finished {
+            self.remove(earlier);
+        }
+        self.closed.push(false);
+        let gate = self.closed.len() - 1;
+        self.by_request.push(RequestGate { id, token, gate, live: true });
+    }
+
+    fn gate(&self, origin: u32, token: &str) -> Option<usize> {
+        if let Some(e) = self.by_request.iter().find(|e| e.id == origin && e.token == token) {
+            return Some(e.gate);
+        }
+        self.by_request.iter().rev().find(|e| e.token == token).map(|e| e.gate)
+    }
+
+    fn cancel(&mut self, id: u32) {
+        if let Some(e) = self.by_request.iter().find(|e| e.id == id) {
+            self.closed[e.gate] = true;
+        }
+    }
+
+    fn finish(&mut self, id: u32) {
+        let Some(k) = self.by_request.iter().position(|e| e.id == id && e.live) else {
+            return;
+        };
+        if !self.closed[self.by_request[k].gate] {
+            self.remove(id);
+            return;
+        }
+        self.by_request[k].live = false;
+        self.cancelled.push_back(id);
+        while self.cancelled.len() > self.capacity {
+            if let Some(oldest) = self.cancelled.pop_front() {
+                self.remove(oldest);
+            }
+        }
+    }
+
+    fn remove(&mut self, id: u32) {
+        if let Some(k) = self.by_request.iter().position(|e| e.id == id) {
+            if !self.by_request.remove(k).live {
+                self.cancelled.retain(|kept| *kept != id);
+            }
+        }
+    }
+}
+
+/// The server's progress gates: per token (`implf0`) or per request (`implf`).
+enum Gates {
+    PerToken(TokenGates),
+    PerRequest(RequestGates),
+}
+
+impl Gates {
+    fn insert(&mut self, id: u32, token: String) {
+        match self {
+            Gates::PerToken(g) => g.insert(id, token),
+            Gates::PerRequest(g) => g.insert(id, token),
+        }
+    }
+
+    /// The gate of progress for `token` sent by the handler of request `origin`.
+    fn gate(&self, origin: u32, token: &str) -> Option<usize> {
+        match self {
+            Gates::PerToken(g) => g.gate(token),
+            Gates::PerRequest(g) => g.gate(origin, token),
+        }
+    }
+
+    fn cancel(&mut self, id: u32) {
+        match self {
+            Gates::PerToken(g) => g.cancel(id),
+            Gates::PerRequest(g) => g.cancel(id),
+        }
+    }
+
+    fn finish(&mut self, id: u32) {
+        match self {
+            Gates::PerToken(g) => g.finish(id),
+            Gates::PerRequest(g) => g.finish(id),
+        }
+    }
+
+    fn closed(&self) -> &[bool] {
+        match self {
+            Gates::PerToken(g) => &g.closed,
+            Gates::PerRequest(g) => &g.closed,
+        }
+    }
+}
+
+/// A pending write: the message, its request (a progress token alone does not tell it once a
+/// token is reused) and, for a gated progress write, its gate.
 struct Pending {
     m: ToClient,
+    req: u32,
     gate: Option<usize>,
 }
 
@@ -209,7 +345,7 @@ struct Server {
     /// the response (`service.rs:1753`) or the cancel (`service.rs:1954`).
     pool: Vec<u32>,
     /// `inbound_progress` (`service.rs:1616`).
-    progress: InboundProgress,
+    progress: Gates,
     /// The dispatched writes not yet written to the client: the spawned write tasks
     /// (`service.rs:1760`, `service.rs:1847`) and the gated progress writes
     /// (`service.rs:1806`), at most one per request.
@@ -264,7 +400,7 @@ impl Server {
     /// certain.
     fn flush(&mut self, last: bool) {
         if last {
-            let closed = &self.progress.closed;
+            let closed = self.progress.closed();
             self.w.retain(|p| !p.gate.is_some_and(|g| closed[g]));
         }
         loop {
@@ -277,7 +413,7 @@ impl Server {
     }
 
     fn pending(&self, req: u32) -> bool {
-        self.w.iter().any(|p| p.m.req() == req)
+        self.w.iter().any(|p| p.req == req)
     }
 
     /// The next message: from the client always; from a handler only while its request has no
@@ -322,11 +458,11 @@ impl Server {
                 if req == 1 && value == 1 {
                     self.prog1_seen = true;
                 }
-                let gate = self.progress.gate(&token);
-                if gate.is_some_and(|g| self.progress.closed[g]) {
+                let gate = self.progress.gate(req, &token);
+                if gate.is_some_and(|g| self.progress.closed()[g]) {
                     return true;
                 }
-                self.w.push(Pending { m: ToClient::Progress { token, value }, gate });
+                self.w.push(Pending { m: ToClient::Progress { token, value }, req, gate });
             }
             // The handler's response: the request leaves its token's gate
             // (`service.rs:1752`), then it is dispatched only if the request is still in the
@@ -339,7 +475,7 @@ impl Server {
                 self.progress.finish(req);
                 if let Some(i) = self.pool.iter().position(|r| *r == req) {
                     self.pool.remove(i);
-                    self.w.push(Pending { m: ToClient::Result { req }, gate: None });
+                    self.w.push(Pending { m: ToClient::Result { req }, req, gate: None });
                 }
             }
             // `notifications/cancelled`: removed from the pool, its token's gate closed and its
@@ -367,12 +503,22 @@ impl Server {
     }
 }
 
-pub fn server(client: ThreadId, h1: ThreadId, h2: ThreadId, _args: Args) {
+/// `implf`: the server with per-request gates (rust-sdk 7c70f43).
+pub fn server(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
+    run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()));
+}
+
+/// `implf0`: the server with per-token gates (rust-sdk a1f35db).
+pub fn server_per_token(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
+    run(client, h1, h2, args, Gates::PerToken(TokenGates::new()));
+}
+
+fn run(client: ThreadId, h1: ThreadId, h2: ThreadId, _args: Args, progress: Gates) {
     let mut s = Server {
         client,
         handlers: [h1, h2],
         pool: Vec::new(),
-        progress: InboundProgress::new(),
+        progress,
         w: Vec::new(),
         call_seen: [false; 2],
         prog1_seen: false,

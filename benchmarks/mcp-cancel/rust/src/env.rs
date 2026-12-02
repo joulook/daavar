@@ -56,6 +56,24 @@ pub fn client(server: ThreadId, cancel2: bool) {
     send_msg(server, ToServer::Shutdown);
 }
 
+/// The client of the token-reuse cell (`ru`, rust-sdk PR #1549 review): it sends `Call{1,"t1"}`,
+/// cancels request 1, then sends `Call{2,"t1"}`, naming request 1's token again. That is valid: a
+/// progress token must be unique only among active requests, and request 1 ended for the client
+/// with its cancel. It reads until request 2 has its response (anything else read has no effect),
+/// then sends `Shutdown`. With handler1 in (c), request 1's handler keeps running after the cancel.
+pub fn client_reuse(server: ThreadId) {
+    send_msg(server, ToServer::Call { req: 1, token: token(1) });
+    send_msg(server, ToServer::Cancelled { req: 1 });
+    send_msg(server, ToServer::Call { req: 2, token: token(1) });
+    loop {
+        match recv_msg_block::<ToClient>() {
+            ToClient::Result { req: 2 } | ToClient::Error { req: 2, .. } => break,
+            _ => {}
+        }
+    }
+    send_msg(server, ToServer::Shutdown);
+}
+
 /// A tool handler (`handler1` serves request 1, `handler2` request 2). On `Work{r,t}`: `Prog{r,t,1}`,
 /// then branch (a) `Done{r}`, (b) `Prog{r,t,2}` and `Done{r}`, or (c, handler1 only) nothing more
 /// (it keeps working). `Stop`: nothing (a handler in (c) stays silent). `Shutdown`: it ends.
@@ -104,7 +122,11 @@ pub fn launch(args: Args, server: Server) {
             let named = |n: &str| thread::Builder::new().name(n.to_string());
             let h1 = named("handler1").spawn(move || handler(me, true, args.h1)).unwrap().thread().id();
             let h2 = named("handler2").spawn(move || handler(me, false, args.h2)).unwrap().thread().id();
-            let cl = named("client").spawn(move || client(me, args.cancel2)).unwrap().thread().id();
+            let cl = named("client")
+                .spawn(move || if args.reuse { client_reuse(me) } else { client(me, args.cancel2) })
+                .unwrap()
+                .thread()
+                .id();
             server(cl, h1, h2, args);
         })
         .unwrap();
