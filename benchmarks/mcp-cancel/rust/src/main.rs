@@ -65,6 +65,10 @@ enum Imp {
     Fixed,
     /// `implf0` (`imp_fixed.rs`, per-token gates: rust-sdk a1f35db, before the PR #1549 review).
     FixedPerToken,
+    /// `implfo` (`imp_fixed.rs`, frame cell): the stdio write path of rust-sdk main 50fc08a.
+    FrameOld,
+    /// `implff` (`imp_fixed.rs`, frame cell): the stdio write path with the close flush (15435aa).
+    FrameFixed,
     /// `implt` (`imp_threaded.rs`).
     Threaded,
     /// `impltf` (`imp_threaded_fixed.rs`).
@@ -88,6 +92,8 @@ fn parse(args: &[String]) -> (Args, Imp) {
     let imp = match f[0] {
         "implf" => Imp::Fixed,
         "implf0" => Imp::FixedPerToken,
+        "implfo" => Imp::FrameOld,
+        "implff" => Imp::FrameFixed,
         "implt" => Imp::Threaded,
         "impltf" => Imp::ThreadedFixed,
         "impltp" => Imp::ThreadedPred,
@@ -95,7 +101,8 @@ fn parse(args: &[String]) -> (Args, Imp) {
         _ => Imp::Plain,
     };
     let mutant = match f[0] {
-        "spec" | "spec-nom10" | "impl" | "implf" | "implf0" | "implt" | "impltf" | "impltp" | "impltfp" => 0u8,
+        "spec" | "spec-nom10" | "impl" | "implf" | "implf0" | "implfo" | "implff" | "implt" | "impltf" | "impltp"
+        | "impltfp" => 0u8,
         "mutant1" => 1,
         "mutant2" => 2,
         "mutant3" => 3,
@@ -119,23 +126,37 @@ fn parse(args: &[String]) -> (Args, Imp) {
         "s3" => 3,
         r => usage(format!("unknown reading `{r}`")),
     };
-    let (cancel2, reuse) = match f.get(3).copied() {
-        None => (false, false),
-        Some("c2") => (true, false),
-        Some("ru") => (false, true),
+    let (cancel2, reuse, frame) = match f.get(3).copied() {
+        None => (false, false, 0),
+        Some("c2") => (true, false, 0),
+        Some("ru") => (false, true, 0),
+        Some("frA") => (false, false, b'A'),
+        Some("frC") => (false, false, b'C'),
+        Some("frD") => (false, false, b'D'),
+        Some("frE") => (false, false, b'E'),
         Some(x) => usage(format!("unknown option `{x}`")),
     };
+    if frame != 0 && !matches!(f[0], "spec" | "implfo" | "implff") {
+        usage(format!("`fr*` is for `spec`, `implfo` and `implff` only, not `{}`", f[0]));
+    }
+    if matches!(f[0], "implfo" | "implff") && frame == 0 {
+        usage(format!("`{}` needs a frame variant `frA`, `frC`, `frD` or `frE`", f[0]));
+    }
     if reuse && !matches!(f[0], "spec" | "implf" | "implf0") {
         usage(format!("`ru` is for `spec`, `implf` and `implf0` only, not `{}`", f[0]));
     }
     let nom10 = f[0] == "spec-nom10";
-    (Args { h1: b(v[0], true), h2: b(v[1], false), mutant, reading, cancel2, nom10, reuse }, imp)
+    (Args { h1: b(v[0], true), h2: b(v[1], false), mutant, reading, cancel2, nom10, reuse, frame }, imp)
 }
 
 fn main() -> ExitCode {
     traceforge::program::main_with_model(
         traceforge::program::Program {
-            visible: &|_| ["client", "server"].iter().map(|n| n.to_string()).collect(),
+            // The frame cell observes the peer only: its obligation is about what the client reads.
+            visible: &|a| {
+                let roles: &[&str] = if parse(a).0.frame != 0 { &["client"] } else { &["client", "server"] };
+                roles.iter().map(|n| n.to_string()).collect()
+            },
             // The specification side never runs a mutant: a mutant is compared against the
             // unmodified specification.
             spec: &|a| env::entry(Args { mutant: 0, ..parse(a).0 }, spec::server),
@@ -150,6 +171,8 @@ fn main() -> ExitCode {
                     match imp {
                         Imp::Fixed => env::entry(p, imp_fixed::server),
                         Imp::FixedPerToken => env::entry(p, imp_fixed::server_per_token),
+                        Imp::FrameOld => env::entry(p, imp_fixed::server_frame_old),
+                        Imp::FrameFixed => env::entry(p, imp_fixed::server_frame_fixed),
                         Imp::Threaded => imp_threaded::entry(p),
                         Imp::ThreadedFixed => imp_threaded_fixed::entry(p),
                         Imp::ThreadedPred => imp_threaded_pred::entry(p),

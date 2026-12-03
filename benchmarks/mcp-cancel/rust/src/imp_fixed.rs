@@ -333,6 +333,20 @@ struct Pending {
     m: ToClient,
     req: u32,
     gate: Option<usize>,
+    /// Frame cell: the line's first chunk is written; the write holds the writer until its second.
+    head: bool,
+}
+
+/// The frame cell's write path (rmcp `AsyncRwTransport`, `async_rw.rs`): a line is written in two
+/// chunks; a progress write abandoned at its gate between them leaves the second chunk in the
+/// transport's buffer, which the next write flushes first; `close()` drops that buffer (`old`, main
+/// 50fc08a) or flushes it first while the peer still reads (`fixed`, 15435aa; with the peer no
+/// longer reading, the bounded flush ends and the chunk is dropped, as the fix states).
+#[derive(Clone, Copy, PartialEq)]
+enum FrameMode {
+    Off,
+    Old,
+    Fixed,
 }
 
 /// The serve loop's state.
@@ -359,6 +373,11 @@ struct Server {
     cancel_seen: [bool; 2],
     /// A `Result` for the request was written.
     wres: [bool; 2],
+    /// The frame cell's transport and variant (`Args::frame`).
+    frame: FrameMode,
+    variant: u8,
+    /// Frame cell: the second chunk of an abandoned write, left in the transport's buffer.
+    buf: Option<ToClient>,
 }
 
 impl Server {
@@ -374,19 +393,54 @@ impl Server {
     /// the deferred wakers are woken last first (tokio `runtime/scheduler/defer.rs:33-35`), so a
     /// later gated write can reach the writer mutex (`async_rw.rs:240`) before an earlier one.
     fn write_one(&mut self, gated: bool) {
+        // Frame cell: a write holding the writer between its chunks is the only one that can go on,
+        // and only while its gate is open (the biased `select!` checks the gate before the send; a
+        // cancelled held write is never advanced, it waits for the poll that abandons it).
+        if let Some(i) = self.w.iter().position(|p| p.head) {
+            if self.w[i].gate.is_some_and(|g| self.progress.closed()[g]) {
+                return;
+            }
+            let p = self.w.remove(i);
+            send_msg(self.client, chunks(&p.m)[1].clone());
+            return;
+        }
         let eligible: Vec<usize> =
             (0..self.w.len()).filter(|&i| gated || self.w[i].gate.is_none()).collect();
         let i = if eligible.len() == 2 { eligible[(0..2usize).nondet()] } else { eligible[0] };
+        if self.frame != FrameMode::Off {
+            // A write takes the writer and first flushes what an abandoned write left behind.
+            if let Some(tail) = self.buf.take() {
+                send_msg(self.client, tail);
+            }
+            if self.w[i].gate.is_some() {
+                // A gated (progress) write: its first chunk now, the second at a later write point.
+                send_msg(self.client, chunks(&self.w[i].m)[0].clone());
+                self.w[i].head = true;
+                return;
+            }
+        }
         let m = self.w.remove(i).m;
         if let ToClient::Result { req } = m {
             self.wres[req as usize - 1] = true;
         }
-        send_msg(self.client, m);
+        if self.frame != FrameMode::Off {
+            for c in chunks(&m) {
+                send_msg(self.client, c);
+            }
+        } else {
+            send_msg(self.client, m);
+        }
     }
 
     /// Whether a further message to the server is certain and can be received with `w` as it is.
     fn certain(&self) -> bool {
-        !self.call_seen[0]
+        // Frame cell: a client message sent unconditionally and not yet received is certain, so a
+        // write may stay between its chunks across receives, as a full pipe holds it. frA, frC, frD
+        // send everything, `Shutdown` included, at once (`Shutdown` ends the loop); frE sends
+        // `Call{1}`, `Cancelled{1}` and `Call{2}` at once, and `Shutdown` only after request 2's result.
+        (self.frame != FrameMode::Off
+            && (self.variant != b'E' || !self.cancel_seen[0] || !self.call_seen[1]))
+            || !self.call_seen[0]
             || (self.call_seen[0] && !self.prog1_seen)
             || (self.call_seen[1] && !self.done2_seen && !self.pending(2))
             || (0..2).all(|i| !self.call_seen[i] || self.wres[i] || self.cancel_seen[i])
@@ -401,10 +455,28 @@ impl Server {
     fn flush(&mut self, last: bool) {
         if last {
             let closed = self.progress.closed();
-            self.w.retain(|p| !p.gate.is_some_and(|g| closed[g]));
+            // Frame cell: a cancelled write whose first chunk is out ends, leaving its second chunk in
+            // the buffer, when the loop polls it; the outer `select!` may first take other receives
+            // (EOF among them), so that poll may also come at a later step's last point or in the
+            // drain. Until then it holds the writer.
+            let held = self.w.iter().position(|p| p.head && p.gate.is_some_and(|g| closed[g]));
+            // Deferred only while a further message is certain: with nothing else to take, the loop
+            // polls the ready cancelled write at once.
+            let keep = held.is_some() && self.certain() && nondet();
+            if let (Some(i), false) = (held, keep) {
+                self.buf = Some(chunks(&self.w[i].m)[1].clone());
+            }
+            self.w.retain(|p| (keep && p.head) || !p.gate.is_some_and(|g| closed[g]));
         }
         loop {
-            let any = self.w.iter().any(|p| last || p.gate.is_none());
+            // Frame cell: a write holding the writer between its chunks blocks every other write and
+            // goes on only where the loop polls gated writes (the last point).
+            let any = if let Some(p) = self.w.iter().find(|p| p.head) {
+                // A cancelled held write blocks every write until it is abandoned.
+                last && !p.gate.is_some_and(|g| self.progress.closed()[g])
+            } else {
+                self.w.iter().any(|p| last || p.gate.is_none())
+            };
             if !any || !((last && !self.certain()) || nondet()) {
                 break;
             }
@@ -462,7 +534,7 @@ impl Server {
                 if gate.is_some_and(|g| self.progress.closed()[g]) {
                     return true;
                 }
-                self.w.push(Pending { m: ToClient::Progress { token, value }, req, gate });
+                self.w.push(Pending { m: ToClient::Progress { token, value }, req, gate, head: false });
             }
             // The handler's response: the request leaves its token's gate
             // (`service.rs:1752`), then it is dispatched only if the request is still in the
@@ -475,7 +547,7 @@ impl Server {
                 self.progress.finish(req);
                 if let Some(i) = self.pool.iter().position(|r| *r == req) {
                     self.pool.remove(i);
-                    self.w.push(Pending { m: ToClient::Result { req }, req, gate: None });
+                    self.w.push(Pending { m: ToClient::Result { req }, req, gate: None, head: false });
                 }
             }
             // `notifications/cancelled`: removed from the pool, its token's gate closed and its
@@ -493,9 +565,33 @@ impl Server {
             // Standard input closed (`service.rs:1660-1667`). Harness rule: the handlers are
             // told to end, nothing is written, the pending writes are discarded.
             ToServer::Shutdown => {
+                if self.frame != FrameMode::Off {
+                    // The drain (`service.rs`): a write holding the writer ends unwritten if its gate is
+                    // closed (the loop polls it); otherwise it completes (the peer reads) or is dropped at
+                    // the drain deadline. Either way an unwritten second chunk stays in the buffer.
+                    if let Some(p) = self.w.iter().find(|p| p.head) {
+                        let tail = chunks(&p.m)[1].clone();
+                        let closed = p.gate.is_some_and(|g| self.progress.closed()[g]);
+                        if !closed && nondet() {
+                            send_msg(self.client, tail);
+                        } else {
+                            self.buf = Some(tail);
+                        }
+                    }
+                }
                 self.w.clear();
                 send_msg(self.handlers[0], ToHandler::Shutdown);
                 send_msg(self.handlers[1], ToHandler::Shutdown);
+                if self.frame != FrameMode::Off {
+                    // `close()`: the old transport drops the buffer; the fixed one flushes it first,
+                    // bounded: it reaches the peer only while the peer still reads (not in `frD`).
+                    if let Some(tail) = self.buf.take() {
+                        if self.frame == FrameMode::Fixed && self.variant != b'D' {
+                            send_msg(self.client, tail);
+                        }
+                    }
+                    send_msg(self.client, ToClient::Eof);
+                }
                 return false;
             }
         }
@@ -505,15 +601,25 @@ impl Server {
 
 /// `implf`: the server with per-request gates (rust-sdk 7c70f43).
 pub fn server(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
-    run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()));
+    run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()), FrameMode::Off);
+}
+
+/// `implfo`: the frame cell on the stdio transport of rust-sdk main 50fc08a (`close()` drops the buffer).
+pub fn server_frame_old(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
+    run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()), FrameMode::Old);
+}
+
+/// `implff`: the frame cell on the fixed stdio transport (15435aa: `close()` flushes the buffer first).
+pub fn server_frame_fixed(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
+    run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()), FrameMode::Fixed);
 }
 
 /// `implf0`: the server with per-token gates (rust-sdk a1f35db).
 pub fn server_per_token(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
-    run(client, h1, h2, args, Gates::PerToken(TokenGates::new()));
+    run(client, h1, h2, args, Gates::PerToken(TokenGates::new()), FrameMode::Off);
 }
 
-fn run(client: ThreadId, h1: ThreadId, h2: ThreadId, _args: Args, progress: Gates) {
+fn run(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args, progress: Gates, frame: FrameMode) {
     let mut s = Server {
         client,
         handlers: [h1, h2],
@@ -525,6 +631,9 @@ fn run(client: ThreadId, h1: ThreadId, h2: ThreadId, _args: Args, progress: Gate
         done2_seen: false,
         cancel_seen: [false; 2],
         wres: [false; 2],
+        frame,
+        variant: args.frame,
+        buf: None,
     };
     loop {
         let m = s.receive();

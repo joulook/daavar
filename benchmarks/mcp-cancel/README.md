@@ -25,6 +25,8 @@ header and comments; `rust/src/spec.rs` cites the specification text it follows.
 | impl (Rust) | `rust/src/imp.rs` | rmcp server core |
 | implf (Rust) | `rust/src/imp_fixed.rs` | rmcp server core with the merged fix (rust-sdk main `50fc08a`): one progress gate per request |
 | implf0 (Rust) | `rust/src/imp_fixed.rs` | the same core with one progress gate per token, as in the pull request before its review (`a1f35db`) |
+| implfo (Rust) | `rust/src/imp_fixed.rs` | `implf` with the stdio write path of rust-sdk main `50fc08a` at byte level (frame cell) |
+| implff (Rust) | `rust/src/imp_fixed.rs` | the same with the follow-up fix `15435aa` (`close()` flushes an abandoned frame) |
 | impl (Java) | `java/bench/mcp_cancel/McpCancel.java` | java-sdk server core |
 | impl (Java, fixed) | `java/bench/mcp_cancel/McpCancelFixed.java` | java-sdk server core at the fix commit `69e6cd1e` (github.com/joulook/java-sdk) |
 | mutant1-3 | `rust/src/spec.rs` with `mutant > 0`, run on the impl side | deliberately wrong variants of spec |
@@ -99,7 +101,8 @@ S1, all 1 517), which is not a defect of the SDK. Their joins therefore use `spe
 - an optional third field selects the spec's reading of the cancellation rule: `s0` strict (the default), `s1`
   (sent = handed to the writer), `s2` (a request completed before the cancel is exempt), `s3` (both);
 - an optional fourth field `c2` lets the client also cancel request 2 (Rust only; `implf` was not measured with it),
-  or `ru` selects the token-reuse client (`spec`, `implf`, `implf0` only; see "Token reuse");
+  or `ru` selects the token-reuse client (`spec`, `implf`, `implf0` only; see "Token reuse"), or `frA`, `frC`, `frD`,
+  `frE` the byte-level frame cell (`spec`, `implfo`, `implff` only; see "Byte-level frame cell");
 - `spec-nom10` takes the spec's fields (pair, reading, `c2`) and is refused on the impl side (exit 2);
 - `implf` runs the fixed rmcp rewrite (`imp_fixed.rs`); the fixed Java rewrite is the class `McpCancelFixed` with
   McpCancel's ARGS (`impl[,<h1><h2>]`).
@@ -349,6 +352,47 @@ the slice words it produces (`conf-join IMPL W.jsonl`). A required behaviour: so
 is in W (18, 8 and 10 words). One implementation covers a small part of the specification's words (the flush choices
 of the spec program), so the check is that W is reached at all.
 
+## Byte-level frame cell (stdio transport)
+
+The first fix abandons a cancelled request's pending progress write. On the stdio transport a write is a frame (one JSON
+line) that can be abandoned half written, a refinement below the message-level model above. In the frame cell:
+- **Observation:** only the client is observed. The server's output reaches it as chunks, each line as `Head{frame}`
+  then `Tail{frame}`, and the end of the output as `Eof`.
+- **Specification:** the spec program writes both chunks of a line together, and `Eof` at `Shutdown`. So in every spec
+  word each frame the client reads is whole, a head followed by its tail before `Eof`, or absent; a client word with a
+  head and no tail before `Eof` is not a spec word.
+- **Write path** (`implfo`, `implff`): a gated progress write writes its head at one flush point and its tail at a later
+  one (where the loop polls gated writes), holding the writer in between. If its gate closes first, the poll that ends it
+  (now, or after later receives: the loop may take other input, EOF included, first) leaves the tail in the transport's
+  buffer; the next write writes that tail first. At `Shutdown` the drain completes a held write or drops it at its
+  deadline. Then `close()`: `implfo` (main `50fc08a`) drops the buffer, `implff` (`15435aa`) writes it first.
+- **Assumptions:** the pipe's capacity is modelled as the nondeterministic delay between a frame's two chunks. A peer
+  that keeps reading drains within the close bound (500 ms) and no write fails, so the fixed `close()` completes the
+  frame; the fix states that a peer not reading within the bound, or a write error, can still leave the frame partial.
+  Non-progress frames (responses) are written whole. The claims hold for this cell: handler1 in (c), progress from
+  request 1 only (and request 2's in `frE`), the drain only for a write already holding the writer.
+- **Client variants** (`env::client_frame`): `frA` sends `Call{1}`, `Cancelled{1}` and `Shutdown`, then reads every
+  chunk to `Eof`; the server's interleavings include the cancel between the two chunks and the end of input together
+  with the cancel. `frC` sends no cancel (the drain's deadline drops the held write after EOF). `frD` reads nothing: an
+  observational exemption, since what it could observe does not depend on the transport (the fix's bounded shutdown
+  is a timing property, checked by its own test, not by this cell). `frE` cancels request 1, calls request 2 and reads to
+  its response before `Shutdown`: a later write after an abandoned one, which writes the buffered tail first on both
+  transports.
+
+`implfo/implff ⊆ spec` (`--decide`, reading `s0`), all interleavings of each cell (no blocked execution):
+
+| cell | spec words (md5) | `implfo` (main `50fc08a`) | `implff` (`15435aa`) |
+|---|---|---|---|
+| `ca,s0,frA` | 2 (`665a0064`) | **violation**, 1 uncovered of 3 (`293ae271`): `Head(progress)`, then `Eof` | conforms, 2 words (`b5d2017d`) |
+| `ca,s0,frC` | 2 (`841ebae6`) | **violation**, 1 uncovered of 3 (`bf64cea8`) | conforms, 2 (`3e1b71a4`) |
+| `ca,s0,frD` | 1 (`51e2dbf6`) | conforms, 1 (`28c869c5`) | conforms, 1 (`9d246b34`) |
+| `ca,s0,frE` | 4 (`02b0b80c`) | conforms, 2 (`8a9d9d39`) | conforms, 2 (`3139a7c7`) |
+| `cb,s0,frE` | 8 (`d7dfc8f7`) | conforms, 2 (`b286f6c5`) | conforms, 2 (`3945717f`) |
+
+Without a frame field nothing changes: the exports of `spec,xx,s0`, `spec-nom10,aa`, `spec,cx,s0,ru`, `impl,xx`,
+`implf,xx,s0,c2`, `implf0,cx,s0,ru`, `implt,aa`, `impltfp,aa` and `mutant1,xx` are byte-identical to those of the code
+before the cell.
+
 ## Conformance tests for the rmcp fix
 
 Upstream pins: the violating rewrite `impl` follows rust-sdk `165f8fd`; the fix's own tests fail on the pre-fix main
@@ -368,5 +412,5 @@ Upstream pins: the violating rewrite `impl` follows rust-sdk `165f8fd`; the fix'
 | Finding | Issue | Pull request |
 |---|---|---|
 | Progress written after `notifications/cancelled` was read (rmcp) | modelcontextprotocol/rust-sdk#1548 (closed) | #1549, merged 2026-12-02 (main `50fc08a`) |
-| A progress frame left partial when its send is abandoned mid-flush (rmcp stdio; introduced by #1549) | follow-up: <issue> | to be filed |
+| A progress frame left partial when its send is abandoned mid-flush (rmcp stdio; introduced by #1549; the frame cell) | follow-up: <issue> | to be filed |
 | A request's output written after `notifications/cancelled` was read (java-sdk, modern stdio transport) | to be filed | to be filed |

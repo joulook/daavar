@@ -90,6 +90,11 @@ struct Server {
     cancel_rx: [bool; 2],
     /// The last progress value written for the request's token (0 = none).
     wlast: [u32; 2],
+    /// The byte-level frame cell: each line reaches the client as two chunks, written together
+    /// (a frame is whole or absent), and the end of the output as `Eof`.
+    frame: bool,
+    /// The frame cell's variant (`Args::frame`).
+    fv: u8,
 }
 
 impl Server {
@@ -98,7 +103,10 @@ impl Server {
     }
 
     fn certain(&self) -> bool {
-        self.nom10
+        // Frame cell: a client message sent unconditionally and not yet received is certain (see
+        // `env::client_frame`; frE's `Shutdown` comes only after request 2's result).
+        (self.frame && (self.fv != b'E' || !self.cancel_seen[0] || self.st[1] == St::Unknown))
+            || self.nom10
             || self.st[0] == St::Unknown
             || (!self.prog1_seen && self.st[0] != St::Unknown && self.work[0].is_none())
             || (!self.done2_seen && self.st[1] != St::Unknown && self.work[1].is_none())
@@ -119,12 +127,21 @@ impl Server {
                 }
                 ToClient::Result { .. } => {}
                 ToClient::Error { .. } => panic!("spec: no error response is produced"),
+                ToClient::Head { .. } | ToClient::Tail { .. } | ToClient::Eof => {
+                    panic!("spec: a chunk is not a queued item")
+                }
             }
         }
         if let ToClient::Result { .. } = m {
             self.wres[i] = true;
         }
-        send_msg(self.client, m);
+        if self.frame {
+            for c in chunks(&m) {
+                send_msg(self.client, c);
+            }
+        } else {
+            send_msg(self.client, m);
+        }
     }
 
     /// Write a nondeterministic sequence of queued items, owed `Stop`s and pending dispatches.
@@ -267,6 +284,9 @@ impl Server {
                 // Harness restriction: nothing further is written; queued items are discarded.
                 send_msg(self.h[0], ToHandler::Shutdown);
                 send_msg(self.h[1], ToHandler::Shutdown);
+                if self.frame {
+                    send_msg(self.client, ToClient::Eof);
+                }
                 return false;
             }
         }
@@ -295,6 +315,8 @@ pub fn server(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
         wres: [false; 2],
         cancel_rx: [false; 2],
         wlast: [0; 2],
+        frame: args.frame != 0,
+        fv: args.frame,
     };
     while s.step(recv_msg_block::<ToServer>()) {}
 }

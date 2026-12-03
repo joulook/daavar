@@ -54,6 +54,12 @@ pub enum ToClient {
     Result { req: u32 },
     /// An error response to request `req` (no path of this scenario produces one).
     Error { req: u32, code: ErrCode },
+    /// Frame cell (`fr*`): the first chunk of the line of the message `frame` (its `Debug` form).
+    Head { frame: String },
+    /// Frame cell: the second and last chunk of that line.
+    Tail { frame: String },
+    /// Frame cell: the end of the server's output (its stdout closed).
+    Eof,
 }
 
 impl ToClient {
@@ -62,6 +68,7 @@ impl ToClient {
         match self {
             ToClient::Progress { token, .. } => token[1..].parse().unwrap(),
             ToClient::Result { req } | ToClient::Error { req, .. } => *req,
+            ToClient::Head { .. } | ToClient::Tail { .. } | ToClient::Eof => 0,
         }
     }
 }
@@ -107,4 +114,13 @@ pub struct Args {
     /// client cancels request 1, then sends request 2 naming request 1's progress token (see
     /// `env::client_reuse`). Default `false`.
     pub reuse: bool,
+    /// The byte-level frame cell (fourth field `frA`, `frC`, `frD` or `frE`; `spec`, `implfo`, `implff`
+    /// only): b'A', b'C', b'D' or b'E', 0 when off. See `env::client_frame`.
+    pub frame: u8,
+}
+
+/// The two chunks of the line of `m`, in order (frame cell).
+pub fn chunks(m: &ToClient) -> [ToClient; 2] {
+    let frame = format!("{m:?}");
+    [ToClient::Head { frame: frame.clone() }, ToClient::Tail { frame }]
 }

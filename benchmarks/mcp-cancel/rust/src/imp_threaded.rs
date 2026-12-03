@@ -173,6 +173,8 @@ pub(crate) fn client(wire: ThreadId, cancel2: bool) {
         match recv_msg_block::<ToClient>() {
             ToClient::Result { req } | ToClient::Error { req, .. } => answered[req as usize - 1] = true,
             ToClient::Progress { .. } => {}
+            // Frame-cell chunks never reach this client (it is not the frame cell's).
+            ToClient::Head { .. } | ToClient::Tail { .. } | ToClient::Eof => {}
         }
         if (0..2).any(|i| sent[i] && !answered[i] && !cancelled[i]) {
             maybe_cancel(&answered, &mut cancelled);

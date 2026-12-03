@@ -48,6 +48,8 @@ pub fn client(server: ThreadId, cancel2: bool) {
         match recv_msg_block::<ToClient>() {
             ToClient::Result { req } | ToClient::Error { req, .. } => answered[req as usize - 1] = true,
             ToClient::Progress { .. } => {}
+            // Frame-cell chunks never reach this client (it is not the frame cell's).
+            ToClient::Head { .. } | ToClient::Tail { .. } | ToClient::Eof => {}
         }
         if (0..2).any(|i| sent[i] && !answered[i] && !cancelled[i]) {
             maybe_cancel(&answered, &mut cancelled);
@@ -72,6 +74,42 @@ pub fn client_reuse(server: ThreadId) {
         }
     }
     send_msg(server, ToServer::Shutdown);
+}
+
+/// The client of the byte-level frame cell (`fr*`). The server's output reaches it as chunks: each
+/// line in two, `Head` then `Tail`, and `Eof` when the server closes its output. It sends
+/// `Call{1,"t1"}`, then by variant:
+/// - `A`: `Cancelled{1}`, `Shutdown`, then reads every chunk up to `Eof` (the server may take the
+///   cancel and the end of input at any point of a frame's write, so this covers a cancel between
+///   the two chunks and the end of input together with the cancel);
+/// - `C`: `Shutdown` with no cancel, then reads up to `Eof` (the end of input before the pending
+///   progress write is dropped: the shutdown drain's deadline drops it);
+/// - `D`: `Cancelled{1}`, `Shutdown`, and reads nothing (a peer that stops draining; nothing it
+///   could observe depends on the transport, so this variant is an observational exemption);
+/// - `E`: `Cancelled{1}`, then `Call{2,"t2"}`; reads chunks until request 2's `Result` frame is
+///   whole, then `Shutdown`, then reads up to `Eof` (a later write after an abandoned one: the
+///   transport writes the buffered chunk first).
+/// Handler1 should be in (c) (it reports progress once and keeps working); handler2 serves `E`.
+pub fn client_frame(server: ThreadId, variant: u8) {
+    send_msg(server, ToServer::Call { req: 1, token: token(1) });
+    if variant != b'C' {
+        send_msg(server, ToServer::Cancelled { req: 1 });
+    }
+    if variant == b'E' {
+        send_msg(server, ToServer::Call { req: 2, token: token(2) });
+        let done = format!("{:?}", ToClient::Result { req: 2 });
+        loop {
+            match recv_msg_block::<ToClient>() {
+                ToClient::Tail { frame } if frame == done => break,
+                _ => {}
+            }
+        }
+    }
+    send_msg(server, ToServer::Shutdown);
+    if variant == b'D' {
+        return;
+    }
+    while !matches!(recv_msg_block::<ToClient>(), ToClient::Eof) {}
 }
 
 /// A tool handler (`handler1` serves request 1, `handler2` request 2). On `Work{r,t}`: `Prog{r,t,1}`,
@@ -123,7 +161,15 @@ pub fn launch(args: Args, server: Server) {
             let h1 = named("handler1").spawn(move || handler(me, true, args.h1)).unwrap().thread().id();
             let h2 = named("handler2").spawn(move || handler(me, false, args.h2)).unwrap().thread().id();
             let cl = named("client")
-                .spawn(move || if args.reuse { client_reuse(me) } else { client(me, args.cancel2) })
+                .spawn(move || {
+                    if args.frame != 0 {
+                        client_frame(me, args.frame)
+                    } else if args.reuse {
+                        client_reuse(me)
+                    } else {
+                        client(me, args.cancel2)
+                    }
+                })
                 .unwrap()
                 .thread()
                 .id();
