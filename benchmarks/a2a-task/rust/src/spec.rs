@@ -64,6 +64,28 @@
 //! * Q12 (B16): a subscribe stream open at a Message answer closes bare or with an error item;
 //! * Q13: B13 is chosen per request; Q14 (M12-r2): no executor traffic at the new steps;
 //! * Q16 (i): a stream whose task ended in its window opens and closes at `?Tap` with the owed tail.
+//!
+//! DRAFT, experiment 5 (in-task authorisation; the experiment-5 design, cited `D5 <label>`): the
+//! non-terminal state `AuthRequired` (M18), entered by the executor's `AuthRequired` report (T2A),
+//! left by a resumption report (`Working`, T2W; `Completed`, T3b/T3c) or a cancel commit (T4b-A,
+//! T5b). Reading (a) only (M21): no stream closes at `AuthRequired`; every stream items are owed to
+//! keeps receiving (BC2/BC3). `ExecDone` (TX, auth scenarios only) marks the end of the executor's
+//! spontaneous reports; the server ends only after it (T7). Owner points O1, O2, O4 are the
+//! constants below; O3 is the classifier's, not this program's.
+//!
+//! Experiment 6 (the experiment-6 design, cited `D6 <label>`; `sub-2` cells only, every other cell
+//! unchanged): stream 6 belongs to the second subscriber `sub6` (routed to it; the same rules as
+//! stream 5: TS5, TP1/TP2, the window, BC1-BC3), whose last message is `SubEnd{6}` (TE, plus B15);
+//! T7 also waits for it. Under `cancel-between` (the E6 cell): **M22-E6** (D6 §2, a modelling
+//! premise, `m22`): `?Canceled` is the executor's cancel event; at it a debt is recorded for every
+//! then-active stream (`recv() ≠ ∅`) unless the `Canceled` status was already published; while a
+//! debt is recorded the tail's status cannot be omitted (BC1) and the tail's close cannot come
+//! without it (BC3: the rejected-report error close is not offered), a deferred tail keeps it until
+//! released; the status precedes the close (`tail`). G6's hidden latch is `env::Gate` (harness).
+//! Under `union` (D6 §6, a **labelled acceptance union**, never the core program): additionally
+//! D5's spec⁺ transition (stream 1 may close, then `Gone`, in any step that ends at
+//! `AuthRequired` while its last item is the `AuthRequired` status) and R4 (S:2979): before each
+//! terminal-tail close, per stream, an optional final `TaskItem{r,t1,c}` (after the status if any).
 
 use traceforge::thread::{self, ThreadId};
 use traceforge::{nondet, recv_msg_block, send_msg, Nondet};
@@ -72,6 +94,14 @@ use crate::env;
 use crate::msgs::*;
 
 const NOT_CANCELABLE: Code = Code::TaskNotCancelable;
+
+/// D5 O1 (B17): the `AuthRequired` status event is optional (one per-task choice). `false`: it is
+/// published whenever some stream is owed items.
+const O1_AU_OPTIONAL: bool = true;
+/// D5 O2: `?ExecDone` is a release point of a deferred tail (B15). `false`: no output at `?ExecDone`.
+const O2_EXECDONE_RELEASE: bool = true;
+/// D5 O4: a cancel of a task in `AuthRequired` may be refused (B3-R, R9 extended). `false`: B3 A/D only there.
+const O4_REFUSE_AT_AUTH: bool = true;
 
 /// A stream's state (SD4 §1.2 `st[r]`). Stream 1 is never `Pending`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -187,6 +217,27 @@ struct Server {
     got1: Vec<Ev>,
     /// Ghost (I7): `|pub|` when stream 1's obligations ended (close or disconnect).
     to1: Option<usize>,
+    // Experiment 5 (D5 §1.2).
+    /// An auth scenario: the executor sends one `ExecDone` and the server waits for it (T7).
+    auth: bool,
+    /// `?ExecDone` taken (TX).
+    xd: bool,
+    // Experiment 6 (D6).
+    /// `sub6` (`sub-2`): stream 6's subscriber. `None`: stream 6 is `sub`'s (column C).
+    sub6: Option<ThreadId>,
+    /// `?SubEnd{6}` taken.
+    end6: bool,
+    /// M22-E6 on (`cancel-between`, the E6 cell only).
+    m22: bool,
+    /// Ghost of M22-E6: the logical cancel event (the `Canceled` status) has been published.
+    cancel_pub: bool,
+    /// M22-E6: a debt recorded at `?Canceled` for the then-active streams, held by the deferred tail
+    /// until its release (the tail's status is then mandatory).
+    debt: bool,
+    /// D6 §6: the labelled acceptance union (spec⁺ stream-1 early close, R4 final snapshots).
+    union: bool,
+    /// G6's hidden latch (harness; off outside `cancel-between`).
+    gate: env::Gate,
 }
 
 fn task_item() -> ToClient {
@@ -295,6 +346,32 @@ impl Server {
     /// into the sends (active streams, and pending ones on the early branch) or buffered (pending
     /// ones on the buffered branch), M17.
     fn send_all(&mut self, mut outs: Vec<Out>) {
+        // D6 §6 (`union` only): D5 spec⁺. The committed state after this step's receive is
+        // `AuthRequired` and stream 1's last item (this step's, else the last one sent) is the
+        // `AuthRequired` status: the server may close stream 1 as its next item (anywhere after the
+        // step's last stream-1 item; the cross-stream order stays free, B14), and stream 1 is then
+        // `Gone` (nothing more owed on it, I2' exempt). Offered in every such step, once.
+        let mut plus_close = false;
+        if self.union && self.ts == Some(State::AuthRequired) && self.st1 == St::Active {
+            let last1 = outs.iter().rposition(|o| matches!(o, Out::Client(m) if m.req() == 1));
+            let carried = match last1 {
+                Some(i) => matches!(
+                    &outs[i],
+                    Out::Client(ToClient::Status { state: State::AuthRequired, fin: false, .. })
+                ),
+                None => self.got1.last() == Some(&Ev::S(State::AuthRequired, false)),
+            };
+            if carried && nondet() {
+                // I11/M16 hold in spec⁺ too: the attach Tap is the step's last send, so a same-step
+                // close after `!Tap` is not a spec word; the close goes before a trailing Tap (the
+                // accepting Subscribe step [TaskItem, Tap] keeps both positions before it).
+                let hi = outs.len() - usize::from(matches!(outs.last(), Some(Out::Tap(_))));
+                let lo = last1.map_or(0, |i| i + 1);
+                let k = if lo >= hi { lo } else { (lo..=hi).nondet() };
+                outs.insert(k, Out::Client(ToClient::StreamClose { req: 1 }));
+                plus_close = true;
+            }
+        }
         let side = std::mem::take(&mut self.side);
         for r in [5u32, 6] {
             let seq: Vec<ToClient> = side.iter().filter(|m| m.req() == r).cloned().collect();
@@ -371,6 +448,8 @@ impl Server {
                     }
                     if matches!(r, 5 | 6) && stream_item {
                         let early = self.early == Some(true);
+                        // D6 §6 R4 (`union`): a final Task snapshot of the terminal state before the close.
+                        let r4 = self.union && matches!(m, ToClient::TaskItem { state, .. } if state.terminal());
                         let s = &mut self.subs[ix(r)];
                         // I10: the first item is the snapshot `TaskItem{r,t1,s}` of the acceptance;
                         // no other Task item follows (M15).
@@ -382,7 +461,7 @@ impl Server {
                             );
                             s.first_sent = true;
                         } else {
-                            assert!(!first, "I10 stream {r}: a second Task item");
+                            assert!(!first || r4, "I10 stream {r}: a second Task item");
                         }
                         assert!(
                             s.st == St::Active || (s.st == St::Pending && (first || early) && !s.close_sent),
@@ -393,7 +472,15 @@ impl Server {
                             s.got.push(e);
                         }
                     }
-                    let to = if matches!(r, 5 | 6) { self.sub.expect("a subscriber") } else { self.client };
+                    // D6: stream 6 goes to `sub6` when there is one (`sub-2`), else to `sub`.
+                    let to = match r {
+                        5 => self.sub.expect("a subscriber"),
+                        6 => self.sub6.or(self.sub).expect("a subscriber"),
+                        _ => {
+                            self.gate.sent();
+                            self.client
+                        }
+                    };
                     send_msg(to, m);
                     if close {
                         if r == 1 {
@@ -411,6 +498,10 @@ impl Server {
                 }
             }
         }
+        if plus_close {
+            // spec⁺: the stream is gone, not closed by a terminal tail (`to1` was set at the send).
+            self.st1 = St::Gone;
+        }
     }
 
     /// The stream's tail for the terminal state `c`: the owed Task item, if any (the stream
@@ -425,16 +516,33 @@ impl Server {
                 items.push(Out::Client(task_item()));
             }
         }
-        if self.any_recv() && nondet() {
+        // D6 M22-E6: a recorded debt makes the status mandatory (BC1 may not omit it); without a
+        // debt the choice is the old one (no debt outside the E6 cell).
+        if self.any_recv() && (self.debt || nondet()) {
             self.evs.push(c);
+            if c == State::Canceled {
+                self.cancel_pub = true;
+            }
             if let Some(o) = self.publish(Ev::S(c, true)) {
                 items.push(o);
             }
         }
+        // The status (if any) precedes the close; under `union` (D6 §6, R4, S:2979) an optional
+        // final Task snapshot per stream goes between them.
         if self.st1 == St::Active {
+            if self.union && nondet() {
+                items.push(Out::Client(ToClient::TaskItem { req: 1, task: t1(), state: c }));
+            }
             items.push(Out::Client(ToClient::StreamClose { req: 1 }));
         }
-        self.close_subs();
+        for r in self.recv_subs() {
+            if self.union && nondet() {
+                self.side.push(ToClient::TaskItem { req: r, task: t1(), state: c });
+            }
+            self.side.push(ToClient::StreamClose { req: r });
+        }
+        // The debt is discharged: every stream it was owed to got the status, then its close.
+        self.debt = false;
         items
     }
 
@@ -473,7 +581,9 @@ impl Server {
             Some(c) => c,
             None => return Vec::new(),
         };
-        match (0..(if rejected { 3 } else { 2 })).nondet() {
+        // D6 M22-E6 (BC3 may not erase the debt): with a debt recorded no error close is offered
+        // (unreachable in the E6 cell: no executor report follows `?ExecDone`).
+        match (0..(if rejected && !self.debt { 3 } else { 2 })).nondet() {
             0 => Vec::new(),
             1 => {
                 self.unpublished = None;
@@ -549,13 +659,29 @@ impl Server {
 
     /// Invariants after every step.
     fn check(&self) {
-        // The status events are some working statuses followed by at most the terminal state.
+        // D6 M22-E6: a debt exists only under M22 and only while the terminal tail is deferred.
+        if self.debt {
+            assert!(self.m22 && self.unpublished.is_some(), "M22-E6: a debt without a deferred tail");
+        }
+        // D5 I5'': the status events are `Working* [AuthRequired Working*]` followed by at most the
+        // terminal state (for the old columns: working statuses, then at most the terminal state).
         let n = self.evs.len();
-        let body = if n > 0 && self.evs[n - 1] != State::Working { &self.evs[..n - 1] } else { &self.evs[..] };
-        assert!(body.iter().all(|e| *e == State::Working), "status events {:?}", self.evs);
+        let body = if n > 0 && self.evs[n - 1].terminal() { &self.evs[..n - 1] } else { &self.evs[..] };
+        assert!(
+            body.iter().all(|e| matches!(e, State::Working | State::AuthRequired)),
+            "status events {:?}",
+            self.evs
+        );
+        let au = body.iter().position(|e| *e == State::AuthRequired);
+        assert!(body.iter().filter(|e| **e == State::AuthRequired).count() <= 1, "I5'' {:?}", self.evs);
         match self.ts {
             None | Some(State::Submitted) => assert!(self.evs.is_empty(), "status events {:?}", self.evs),
             Some(State::Working) => assert!(body.len() == n, "status events {:?}", self.evs),
+            Some(State::AuthRequired) => {
+                assert!(body.len() == n, "status events {:?}", self.evs);
+                // I5'': at `AuthRequired` no Working status follows the AuthRequired one.
+                assert!(au.map_or(true, |k| k + 1 == n), "I5'' {:?}", self.evs);
+            }
             Some(c) => assert!(body.len() == n || self.evs[n - 1] == c, "status events {:?}", self.evs),
         }
         // I2' for stream 1 (a gone stream 1 is exempt, Q15).
@@ -730,8 +856,14 @@ impl Server {
         }
     }
 
+    /// D5 I12: after `?ExecDone` the executor sends no spontaneous report (only `Canceled`).
+    fn spontaneous(&self) {
+        assert!(!self.xd, "I12: an executor report after ExecDone");
+    }
+
     fn step(&mut self, m: ToServer) {
         let before = self.ts;
+        let was_au = matches!(m, ToServer::AuthRequired { .. });
         match m {
             ToServer::SendStream { req: 1 } => {
                 // A task is created and returned as a stream, which "MUST begin with the Task
@@ -756,6 +888,7 @@ impl Server {
                 // The executor's hand-over: the deferred Task item, if any, goes out now. (After a
                 // cancel that took effect before it, the task is terminal and nothing is owed.)
                 assert!(self.ts.is_some(), "the hand-over follows the streaming send");
+                self.spontaneous();
                 if self.term() {
                     // Rejected (the task is terminal): the deferred tail, an error item, or nothing;
                     // a held cancel answer may go out at any executor report.
@@ -771,6 +904,7 @@ impl Server {
             }
             ToServer::Working { .. } => {
                 assert!(self.ts.is_some(), "the report follows the streaming send");
+                self.spontaneous();
                 if self.ts == Some(State::Working) {
                     // A second working report changes no state. The stream may carry "zero or more"
                     // status events (spec.md:187), so a repeated working status is allowed, not
@@ -794,6 +928,9 @@ impl Server {
                     self.check();
                     return;
                 }
+                // From here: T2 (`Submitted`) or D5 T2W (`AuthRequired`: the resumption after the
+                // credential, spec.md:1908 "MAY immediately continue Task processing"); the Working
+                // status is optional in both (BC1; D5 O6 follows T2). A pending cancel stays pending (I6).
                 let mut outs = Vec::new();
                 if self.item_owed {
                     // No hand-over came first: the stream still begins with the Task object.
@@ -823,6 +960,7 @@ impl Server {
                 // T1m's guard: stream 1 is open (its Task item is still owed). Already implied by
                 // `send_all`'s I3' check on `MessageItem{1}`; stated here.
                 assert!(self.st1 == St::Active, "a Message answer on an open stream 1");
+                self.spontaneous();
                 self.item_owed = false;
                 self.msg_only = true;
                 // B16 is chosen per stream (rev 6b note under Q12): the design names no
@@ -843,7 +981,10 @@ impl Server {
                 // A `Reply` here comes after the Task object was returned (or with a cancel in
                 // progress): the stream is a task's stream, so the agent's answer is taken as the
                 // task's completion (restriction: no other handling is modelled).
+                // D5: also from `AuthRequired` (T3b; T3c with B4, Suppress keeping `AuthRequired`);
+                // at a terminal task the Completed-after-commit case (T3a, both branches).
                 assert!(self.ts.is_some(), "the report follows the streaming send");
+                self.spontaneous();
                 if self.term() {
                     // Terminal states are absorbing: the report is rejected (see `late`); a held
                     // answer may go out here.
@@ -900,8 +1041,17 @@ impl Server {
                     // (spec.md:256); the agent "MAY create a new Task" (spec.md:157) and nothing fixes
                     // the creation earlier than the Task object, so the task may not exist yet: the
                     // cancel may then be answered not-found, with no effect on the task.
-                    let n = if self.item_owed && self.ts == Some(State::Submitted) { 4 } else { 3 };
-                    match (0..n).nondet() {
+                    // D5 T4b: also at `AuthRequired` (not terminal, spec.md:243 "an ongoing task");
+                    // the refusal (2) there only under O4. The option list keeps the old ranges and
+                    // order whenever the task is not in `AuthRequired`.
+                    let mut opts: Vec<usize> = vec![0, 1];
+                    if self.ts != Some(State::AuthRequired) || O4_REFUSE_AT_AUTH {
+                        opts.push(2);
+                    }
+                    if self.item_owed && self.ts == Some(State::Submitted) {
+                        opts.push(3);
+                    }
+                    match opts[(0..opts.len()).nondet()] {
                         3 => {
                             self.send_all(vec![Out::Client(ToClient::Err { req, code: ErrCode("TaskNotFound") })]);
                         }
@@ -934,6 +1084,12 @@ impl Server {
             ToServer::Canceled { .. } => {
                 assert!(self.cb_out > 0, "a callback outcome answers a callback");
                 self.cb_out -= 1;
+                // D6 M22-E6: `?X` is the executor's cancel event. Every stream active now is owed its
+                // status, unless the same logical event (the `Canceled` status) was already published
+                // (B3-A with the status at the commit); with no active stream nothing is owed.
+                if self.m22 && !self.cancel_pub && self.any_recv() {
+                    self.debt = true;
+                }
                 if !self.term() {
                     let req = self.pc.take().expect("an unanswered accepted cancel");
                     self.ts = Some(State::Canceled);
@@ -957,6 +1113,53 @@ impl Server {
                 Self::insert_any(&mut outs, Out::Client(ToClient::GetOk { req, task: t1(), state: s }));
                 self.send_all(outs);
             }
+            // Experiment 5 (D5 §1.3).
+            ToServer::AuthRequired { .. } => {
+                assert!(self.ts.is_some(), "the report follows the streaming send");
+                assert!(self.auth, "I12: AuthRequired in an auth scenario only");
+                self.spontaneous();
+                if self.term() {
+                    // T2A': rejected (the task is terminal), as T2' (both readings); a held
+                    // answer may go out at any executor report.
+                    let outs = self.late(true);
+                    let outs = self.release(outs, false);
+                    self.send_all(outs);
+                } else {
+                    // T2A (T2A'' unreachable: one AuthRequired per Exec, after a Working report).
+                    assert!(
+                        matches!(self.ts, Some(State::Submitted) | Some(State::Working)),
+                        "T2A'': AuthRequired at {:?}",
+                        self.ts
+                    );
+                    let mut outs = Vec::new();
+                    if self.item_owed {
+                        // Unreachable in E5 (a Working report comes first); the Task item first (M9).
+                        self.item_owed = false;
+                        if self.st1 == St::Active {
+                            outs.push(Out::Client(task_item()));
+                        }
+                    }
+                    // spec.md:1903 "MUST transition the TaskState to TASK_STATE_AUTH_REQUIRED".
+                    self.ts = Some(State::AuthRequired);
+                    // B17 (BC1, O1): the status is decided once for the task; with no stream owed
+                    // items none is generated and no choice is made (BC3'). No close (M21, I2').
+                    if self.any_recv() && (!O1_AU_OPTIONAL || nondet()) {
+                        self.evs.push(State::AuthRequired);
+                        if let Some(o) = self.publish(Ev::S(State::AuthRequired, false)) {
+                            outs.push(o);
+                        }
+                    }
+                    self.send_all(outs);
+                }
+            }
+            ToServer::ExecDone { .. } => {
+                // TX (M20): the end of the executor's spontaneous reports; no output of its own;
+                // under O2 a release point of a deferred tail (B15). TX' asserted.
+                assert!(self.auth && !self.xd, "TX': one ExecDone, auth scenarios only");
+                self.xd = true;
+                let outs = if O2_EXECDONE_RELEASE { self.b15() } else { Vec::new() };
+                self.send_all(outs);
+            }
             // Experiment 4.
             ToServer::Subscribe { req, .. } => self.subscribe(req),
             ToServer::Tap { req } => self.tap(req),
@@ -968,12 +1171,31 @@ impl Server {
                 let outs = self.b15();
                 self.send_all(outs);
             }
+            ToServer::SubEnd { req } => {
+                // D6: TE for `sub6` (`SubEnd{6}`); plus B15, as `End`.
+                assert!(req == 6 && self.sub6.is_some() && !self.end6, "one SubEnd{{6}} from sub6");
+                self.end6 = true;
+                let outs = self.b15();
+                self.send_all(outs);
+            }
             m => panic!("server: unexpected {m:?}"),
         }
         if let Some(b) = before {
             if b.terminal() {
                 assert_eq!(self.ts, Some(b), "a terminal state is never left");
             }
+        }
+        // D5 I13: `AuthRequired` is entered only by T2A from `Submitted`/`Working`, and left only to
+        // `Working` (T2W), `Completed` (T3b, T3c(i)) or `Canceled` (T4b-A, T5b).
+        if self.ts == Some(State::AuthRequired) && before != Some(State::AuthRequired) {
+            assert!(was_au && matches!(before, Some(State::Submitted) | Some(State::Working)), "I13 enter from {before:?}");
+        }
+        if before == Some(State::AuthRequired) && self.ts != before {
+            assert!(
+                matches!(self.ts, Some(State::Working) | Some(State::Completed) | Some(State::Canceled)),
+                "I13 leave to {:?}",
+                self.ts
+            );
         }
         self.check();
     }
@@ -982,7 +1204,10 @@ impl Server {
 /// The specification's server: a receive loop. After the client's `Shutdown` it keeps receiving
 /// until every cancel callback has been answered (columns A-D: and `sub`'s `End` was received and
 /// no `Tap` is outstanding, T7), then tells the executor to end and ends.
-fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
+// Experiment 5: `auth` is the auth-scenario flag (`Args::auth` on, the experiment-5 vocabulary §3), passed by
+// `env::launch`; false on every other launcher path.
+// Experiment 6: `e6` carries `sub6` and the switches (`E6::default()` outside `sub-2` cells).
+fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId, auth: bool, e6: env::E6) {
     let mut s = Server {
         client,
         exec,
@@ -1006,10 +1231,20 @@ fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
         publog: Vec::new(),
         got1: Vec::new(),
         to1: None,
+        auth,
+        xd: false,
+        sub6: e6.sub6,
+        end6: false,
+        m22: e6.cb,
+        cancel_pub: false,
+        debt: false,
+        union: e6.union,
+        gate: env::Gate::new(e6.cb, client),
     };
     let mut shutdown = false;
     loop {
         let m = recv_msg_block::<ToServer>();
+        let seen = m.clone();
         if m == ToServer::Shutdown {
             assert!(!shutdown, "one shutdown");
             shutdown = true;
@@ -1022,7 +1257,16 @@ fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
         } else {
             s.step(m);
         }
-        if shutdown && s.cb_out == 0 && (s.sub.is_none() || s.end) && s.taps.is_empty() {
+        // G6 (D6 §1): the hidden latch after the step's sends.
+        s.gate.after(&seen, !s.taps.is_empty());
+        // T7 (D5): also `ExecDone` received in an auth scenario; D6: also `SubEnd{6}` with `sub6`.
+        if shutdown
+            && s.cb_out == 0
+            && (s.sub.is_none() || s.end)
+            && (s.sub6.is_none() || s.end6)
+            && s.taps.is_empty()
+            && (!s.auth || s.xd)
+        {
             send_msg(s.exec, ToExec::Shutdown);
             return;
         }

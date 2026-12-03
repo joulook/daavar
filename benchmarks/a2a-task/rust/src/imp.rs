@@ -438,7 +438,7 @@ impl Server {
 /// The server's receive loop. Ending it belongs to the harness, not to a2a-rs: `Shutdown` from the
 /// client is recorded; once it is recorded and no cancel callback is still unanswered, the server
 /// forwards `Shutdown` to the executor and returns. Until then every message is handled as usual.
-fn server(client: ThreadId, _sub: Option<ThreadId>, exec: ThreadId) {
+fn server(client: ThreadId, _sub: Option<ThreadId>, exec: ThreadId, _auth: bool, _e6: env::E6) {
     let mut shutdown = false;
     let mut s = Server {
         client,
@@ -490,6 +490,12 @@ fn server(client: ThreadId, _sub: Option<ThreadId>, exec: ThreadId) {
             m @ (ToServer::Subscribe { .. } | ToServer::Disconnect { .. } | ToServer::End | ToServer::Tap { .. }) => {
                 panic!("server: unexpected {m:?} (column Old only)")
             }
+            // Experiment 5's executor reports (auth scenarios only; `impl` is refused there by `parse`).
+            m @ (ToServer::AuthRequired { .. } | ToServer::ExecDone { .. }) => {
+                panic!("server: unexpected {m:?} (no auth scenarios in impl)")
+            }
+            // Experiment 6's second subscriber (`sub-2` needs an auth scenario: never here).
+            m @ ToServer::SubEnd { .. } => panic!("server: unexpected {m:?} (no sub-2 in impl)"),
         }
         if shutdown && s.pending.is_none() {
             send_msg(s.exec, ToExec::Shutdown);

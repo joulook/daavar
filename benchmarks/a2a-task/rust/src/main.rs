@@ -29,12 +29,28 @@
 //! with `Submit` first, `taskw` a task with `Working` first) and `done-*` (with `part-tasks` or
 //! `part-taskw` only) its `Completed`-at-once choice. Every other form is column `Old` (no `sub`).
 //!
+//! Experiment 5 (the experiment-5 vocabulary §2): `<spec|implf>,<a|b|n>,col-<a|d>,auth-<c0|c1|c2|all>[,cancel-auth][,part-…][,done-…]`
+//! selects an auth scenario (the executor's branch (c) and the unobserved `authority`); `cancel-auth`
+//! moves the client's cancel trigger to `Status{1,t1,AuthRequired,false}`. The fields after `col-*`
+//! are keywords, each at most once and in this order: `auth-*`, `cancel-auth`, `part-*`, `done-*`;
+//! without `auth-*` the accepted forms and their meaning are experiment 4's.
+//!
+//! Experiment 5 reduced cells: `rep-1` (after `done-*`). Experiment 6 (the experiment-6 design): after `done-*`
+//! the keywords `rep-0` | `rep-1`, `cancel-between`, `sub-2`, `fix668`, `union`, each at most once and
+//! in this order. `rep-0` (auth, `part-tasks`): the interrupted path is `Submit, AuthRequired`;
+//! `sub-2` (auth, so `col-a`/`col-d`): the second subscriber `sub6` on stream 6 (visible);
+//! `cancel-between` (only in the design's cell: `col-a`, `auth-c0`, no `cancel-auth`, `part-tasks`,
+//! `done-no`, `rep-0`, `sub-2`): G6's gated client, and M22-E6 in `spec`; `fix668` (with `cancel-between`): the
+//! `implf` side runs the fixed between-turns release (`spec` ignores it); `union` (with
+//! `cancel-between`): the `spec` side runs the labelled acceptance union of §6 (`implf` ignores it).
+//! E6's cell: `<spec|implf>,n,col-a,auth-c0,part-tasks,done-no,rep-0,cancel-between,sub-2`.
+//!
 //! The first field names the side the arguments are meant for; it is checked against nothing
 //! (the shared main's subcommand chooses the side), so one ARGS string serves both sides.
 //!
 //! Bad arguments print the reason and a `usage:` line on stderr and exit 2 (no panic).
 //!
-//! Visible threads: `client`, `server` (and `sub` in columns A-D; `serverA`, `serverB` in place of
+//! Visible threads: `client`, `server` (and `sub` in columns A-D, also `sub6` with `sub-2`; `serverA`, `serverB` in place of
 //! `server` with delegation). Model: fifo by default.
 //! Example: `<bin> count spec --model fifo -- spec,a`.
 
@@ -47,10 +63,10 @@ mod spec;
 
 use std::process::ExitCode;
 
-use msgs::{Args, Column, Done, Part};
+use msgs::{Args, AuthArg, Column, Done, Part};
 
 const PROGRAM: &str = "a2a-task";
-const USAGE: &str = "`<spec|impl|implf|spec2|impl2|impl2f|spec2g|impl2g|impl2gf|mutant<n>>,<a|b|n>[,recancel|local|deleg|delegmsg|delegtask[-<s|w>[<c|w>]]]` or `<spec|impl|implf>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]`";
+const USAGE: &str = "`<spec|impl|implf|spec2|impl2|impl2f|spec2g|impl2g|impl2gf|mutant<n>>,<a|b|n>[,recancel|local|deleg|delegmsg|delegtask[-<s|w>[<c|w>]]]` or `<spec|impl|implf>,<a|b|n>,col-<a|b|c|d>[,part-<msg|tasks|taskw>[,done-<yes|no>]]` or `<spec|implf>,<a|b|n>,col-<a|d>,auth-<c0|c1|c2|all>[,cancel-auth][,part-<msg|tasks|taskw>[,done-<yes|no>]][,rep-0|rep-1][,cancel-between][,sub-2][,fix668][,union]`";
 
 /// Reports a bad argument: the reason and the usage line on stderr, exit 2 (the usage convention:
 /// a program never panics on its arguments).
@@ -65,6 +81,7 @@ fn parse(args: &[String]) -> Args {
     }
     let f: Vec<&str> = args[0].split(',').collect();
     // Experiment 4: a third field `col-*` selects a column; then optionally `part-*`, `done-*`.
+    // Experiment 5: before them, optionally `auth-*` and then `cancel-auth` (keywords, in this order).
     let column = match f.get(2) {
         Some(&"col-a") => Column::A,
         Some(&"col-b") => Column::B,
@@ -76,8 +93,10 @@ fn parse(args: &[String]) -> Args {
         usage(format!("expected 2 or 3 fields in `{}`", args[0]));
     }
     if column != Column::Old {
-        if f.len() > 5 {
-            usage(format!("expected at most 5 fields in `{}`", args[0]));
+        // Three fixed fields, then at most one each of auth-*, cancel-auth, part-*, done-*,
+        // rep-0|rep-1, cancel-between, sub-2, fix668, union (experiment 6: 12, was 8).
+        if f.len() > 12 {
+            usage(format!("expected at most 12 fields in `{}`", args[0]));
         }
         if !matches!(f[0], "spec" | "impl" | "implf") {
             usage(format!("`{}` runs with `spec`, `impl` or `implf` only", f[2]));
@@ -86,24 +105,104 @@ fn parse(args: &[String]) -> Args {
         if !matches!(v, "a" | "b" | "n") {
             usage(format!("unknown variant `{v}`"));
         }
-        let part = match f.get(3) {
-            None => Part::All,
-            Some(&"part-msg") => Part::Msg,
-            Some(&"part-tasks") => Part::TaskS,
-            Some(&"part-taskw") => Part::TaskW,
-            Some(x) => usage(format!("unknown option `{x}`")),
-        };
-        let done = match f.get(4) {
-            None => Done::Any,
-            Some(&"done-yes") => Done::Yes,
-            Some(&"done-no") => Done::No,
-            Some(x) => usage(format!("unknown option `{x}`")),
-        };
-        if part != Part::All && v != "n" {
-            usage(format!("`{}` splits the executor `n` only", f[3]));
+        // Keyword fields after `col-*`, each at most once, in the order `auth-*`, `cancel-auth`,
+        // `part-*`, `done-*` (`stage` = the next allowed position).
+        let (mut auth, mut cancel_auth, mut part, mut done) = (AuthArg::Off, false, Part::All, Done::Any);
+        let (mut rep1, mut rep0, mut cancel_between, mut sub2, mut fix668, mut union) = (false, false, false, false, false, false);
+        let (mut part_field, mut done_field) = ("", "");
+        let mut stage = 0;
+        for &x in &f[3..] {
+            let (k, at) = match x {
+                "auth-c0" | "auth-c1" | "auth-c2" | "auth-all" => (0, x),
+                "cancel-auth" => (1, x),
+                "part-msg" | "part-tasks" | "part-taskw" => (2, x),
+                "done-yes" | "done-no" => (3, x),
+                "rep-1" | "rep-0" => (4, x),
+                "cancel-between" => (5, x),
+                "sub-2" => (6, x),
+                "fix668" => (7, x),
+                "union" => (8, x),
+                _ => usage(format!("unknown option `{x}`")),
+            };
+            if k < stage {
+                usage(format!(
+                    "`{at}` out of place in `{}` (order: auth-*, cancel-auth, part-*, done-*, rep-0|rep-1, cancel-between, sub-2, fix668, union)",
+                    args[0]
+                ));
+            }
+            stage = k + 1;
+            match x {
+                "auth-c0" => auth = AuthArg::C0,
+                "auth-c1" => auth = AuthArg::C1,
+                "auth-c2" => auth = AuthArg::C2,
+                "auth-all" => auth = AuthArg::All,
+                "cancel-auth" => cancel_auth = true,
+                "part-msg" => part = Part::Msg,
+                "part-tasks" => part = Part::TaskS,
+                "part-taskw" => part = Part::TaskW,
+                "done-yes" => done = Done::Yes,
+                "done-no" => done = Done::No,
+                "rep-1" => rep1 = true,
+                "rep-0" => rep0 = true,
+                "cancel-between" => cancel_between = true,
+                "sub-2" => sub2 = true,
+                "fix668" => fix668 = true,
+                _ => union = true,
+            }
+            if k == 2 {
+                part_field = x;
+            }
+            if k == 3 {
+                done_field = x;
+            }
         }
-        if done != Done::Any && part == Part::Msg {
-            usage(format!("`{}` splits `part-tasks` or `part-taskw` only", f[4]));
+        if part != Part::All && v != "n" {
+            usage(format!("`{part_field}` splits the executor `n` only"));
+        }
+        if done != Done::Any && !matches!(part, Part::TaskS | Part::TaskW) {
+            usage(format!("`{done_field}` splits `part-tasks` or `part-taskw` only"));
+        }
+        if cancel_auth && !auth.on() {
+            usage(format!("`cancel-auth` needs an `auth-*` field in `{}`", args[0]));
+        }
+        // Experiment 6: column C's resubscription is stream 6, so no second subscriber there.
+        if sub2 && column == Column::C {
+            usage(format!("`sub-2` cannot run in `col-c` (column C's resubscription uses stream 6) in `{}`", args[0]));
+        }
+        if auth.on() && !matches!(column, Column::A | Column::D) {
+            usage(format!("`auth-*` runs in columns `col-a` and `col-d` only (`{}`)", f[2]));
+        }
+        if rep1 && !(auth.on() && v == "n") {
+            usage(format!("`rep-1` needs an `auth-*` field and the executor `n` in `{}`", args[0]));
+        }
+        if auth.on() && f[0] == "impl" {
+            usage("`auth-*` runs with `spec` or `implf` only (`impl` has no subscribe handling)".to_string());
+        }
+        // Experiment 6 (the experiment-6 design §§1, 5).
+        if rep0 && !(auth.on() && part == Part::TaskS) {
+            usage(format!("`rep-0` needs an `auth-*` field and `part-tasks` in `{}`", args[0]));
+        }
+        if sub2 && !auth.on() {
+            usage(format!("`sub-2` needs an `auth-*` field in `{}`", args[0]));
+        }
+        if cancel_between
+            && !(sub2
+                && column == Column::A
+                && auth == AuthArg::C0
+                && !cancel_auth
+                && part == Part::TaskS
+                && done == Done::No
+                && rep0)
+        {
+            // M22-E6 is scoped to the experiment-6 cell and its §6 variants only, and the gate shares
+            // the keyword: `cancel-between` is refused everywhere else.
+            usage(format!(
+                "`cancel-between` runs only in the experiment-6 cell (`col-a`, `auth-c0`, no `cancel-auth`, `part-tasks`, `done-no`, `rep-0`, `sub-2`) in `{}`",
+                args[0]
+            ));
+        }
+        if (fix668 || union) && !cancel_between {
+            usage(format!("`fix668` and `union` need `cancel-between` in `{}`", args[0]));
         }
         let llm = v == "n";
         let task_first = v != "b";
@@ -120,6 +219,14 @@ fn parse(args: &[String]) -> Args {
             column,
             part,
             done,
+            auth,
+            cancel_auth,
+            rep1,
+            rep0,
+            cancel_between,
+            sub2,
+            fix668,
+            union,
         };
     }
     let mut mutant = 0u8;
@@ -193,6 +300,14 @@ fn parse(args: &[String]) -> Args {
         column: Column::Old,
         part: Part::All,
         done: Done::Any,
+        auth: AuthArg::Off,
+        cancel_auth: false,
+        rep1: false,
+        rep0: false,
+        cancel_between: false,
+        sub2: false,
+        fix668: false,
+        union: false,
     }
 }
 
@@ -202,12 +317,19 @@ fn fixed(args: &[String]) -> bool {
 }
 
 fn main() -> ExitCode {
+    // The payload types' hashes split the export index's chains by value (traceforge
+    // `register_value_hash`); without them every signature of one shape shares a chain.
+    traceforge::conformance::register_value_hash::<msgs::ToServer>();
+    traceforge::conformance::register_value_hash::<msgs::ToClient>();
     traceforge::program::main_with_model(
         traceforge::program::Program {
             visible: &|a| {
                 let p = parse(a);
                 let names: &[&str] = if p.delegation {
                     &["client", "serverA", "serverB"]
+                } else if p.column != Column::Old && p.sub2 {
+                    // Experiment 6: the second subscriber.
+                    &["client", "server", "sub", "sub6"]
                 } else if p.column != Column::Old {
                     &["client", "server", "sub"]
                 } else {

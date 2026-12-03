@@ -14,18 +14,30 @@
 //! Experiment 4 (columns A-D; VOCAB-4 §1) adds the subscriber `sub` (observed): `Subscribe`,
 //! `Disconnect`, `End` and the server's self-message `Tap` in `ToServer`; `SubErr` (code
 //! `SubCode`, unit variants), `Go` and `NoGo` (from the client to `sub`) in `ToClient`.
+//!
+//! Experiment 5 (auth scenarios only, `Args::auth` other than `Off`; the experiment-5 vocabulary §1): the state
+//! `AuthRequired` (not terminal); `AuthRequired` and `ExecDone` from the executor in `ToServer` (in
+//! the server's word); `NeedCred`, `Cred` and `NoCred` in `ToClient`, the hidden traffic between the
+//! executor and the unobserved `authority` (which also receives `Shutdown` from the executor).
+//!
+//! Experiment 6 (`sub-2` cells only; the experiment-6 design §5): `SubEnd{6}` in `ToServer`, the second
+//! subscriber's (`sub6`) last message, identifiable against `sub`'s unit `End`; `Latch` in
+//! `ToClient`, the server's hidden scheduling latch to the client under `cancel-between` (G6),
+//! sent and received only as invisible operations (never in an exported word).
 
 /// The task's name: the server names the task after the request that created it (request 1),
 /// so no generated identifier appears in a message.
 pub const T1: &str = "t1";
 
-/// The task states used here. `Completed` and `Canceled` are terminal.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// The task states used here. `Completed` and `Canceled` are terminal; `AuthRequired`
+/// (experiment 5) is an interrupted state, not terminal.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum State {
     Submitted,
     Working,
     Completed,
     Canceled,
+    AuthRequired,
 }
 
 impl State {
@@ -35,13 +47,13 @@ impl State {
 }
 
 /// The code of a refused cancel.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Code {
     TaskNotCancelable,
 }
 
 /// The code of a refused subscribe (`SubErr`; experiment 4).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum SubCode {
     TaskNotFound,
     UnsupportedOperation,
@@ -60,6 +72,11 @@ impl PartialEq for ErrCode {
     }
 }
 
+// Agrees with `==` above (every `ErrCode` is equal), as `register_value_hash` requires.
+impl std::hash::Hash for ErrCode {
+    fn hash<H: std::hash::Hasher>(&self, _: &mut H) {}
+}
+
 impl std::fmt::Debug for ErrCode {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "\"*\"")
@@ -67,7 +84,7 @@ impl std::fmt::Debug for ErrCode {
 }
 
 /// Everything the server's single mailbox can receive.
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Hash, Debug)]
 pub enum ToServer {
     /// The client's last message, sent after all its requests were answered. The server ends
     /// once every cancel callback it sent has been answered, telling the executor to end first.
@@ -102,11 +119,21 @@ pub enum ToServer {
     /// sent last in the step that took that `Subscribe`, after `TaskItem{req,..}`; the stream is
     /// active from its receive.
     Tap { req: u32 },
+    // Experiment 5 (auth scenarios only), from the executor.
+    /// The executor needs a credential to go on (the task is interrupted, `AUTH_REQUIRED`).
+    AuthRequired { task: String },
+    /// The executor's spontaneous reports for this `Exec` are over (exactly once per `Exec`); its
+    /// cancel callbacks are still answered after it.
+    ExecDone { task: String },
+    // Experiment 6 (`sub-2` cells only).
+    /// The second subscriber's (`sub6`, stream 6) last message, its counterpart of `sub`'s `End`
+    /// (which stays the unit `End`, stream 5's): `req` is its stream, always 6.
+    SubEnd { req: u32 },
 }
 
 /// Everything the client, the subscriber and the executor can receive: from the server, except
 /// `Go` and `NoGo`, which the client sends to the subscriber.
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Hash, Debug)]
 pub enum ToClient {
     /// A stream item carrying the Task object.
     TaskItem { req: u32, task: String, state: State },
@@ -137,8 +164,21 @@ pub enum ToClient {
     Exec { task: String },
     /// Cancel callback: stop the task.
     CancelCb { task: String },
-    /// The server ends: the executor ends too.
+    /// The server ends: the executor ends too (experiment 5: and the executor's `authority`).
     Shutdown,
+    // Experiment 5 (auth scenarios only): between the executor and `authority`, both unobserved.
+    /// From the executor to `authority`: a credential is needed for the task.
+    NeedCred { task: String },
+    /// From `authority` to the executor: the credential (c1, c2).
+    Cred { task: String },
+    /// From `authority` to the executor: no credential will come (c0).
+    NoCred { task: String },
+    // Experiment 6 (`cancel-between` only): server -> client, hidden (sent with an `Invisible`
+    // annotation and the tag `env::LATCH_TAG`, received by an `Invisible` tagged receive).
+    /// G6's scheduling latch: `n` is the number of messages the server had sent to the client
+    /// before this one (so the client knows how many visible messages it may still read, without
+    /// blocking, before its gated send; it need read none).
+    Latch { n: u32 },
 }
 
 impl ToClient {
@@ -156,6 +196,10 @@ impl ToClient {
             | ToClient::SubErr { req, .. } => *req,
             // Executor messages and the client's messages to the subscriber carry no request id.
             ToClient::Go { .. } | ToClient::NoGo | ToClient::Exec { .. } | ToClient::CancelCb { .. } | ToClient::Shutdown => 0,
+            // The executor's traffic with `authority` (experiment 5) carries no request id.
+            ToClient::NeedCred { .. } | ToClient::Cred { .. } | ToClient::NoCred { .. } => 0,
+            // Experiment 6: the hidden latch carries no request id.
+            ToClient::Latch { .. } => 0,
         }
     }
 }
@@ -198,6 +242,68 @@ pub struct Args {
     pub part: Part,
     /// With `part` `TaskS` or `TaskW` only: `call_llm`'s "Completed at once" choice fixed.
     pub done: Done,
+    /// Experiment 5: `Off` = not an auth scenario (no `authority`, every earlier export unchanged);
+    /// otherwise the executor's interruption branch (c) is on, with the credential outcome fixed
+    /// (`C0`, `C1`, `C2`) or open (`All`).
+    pub auth: AuthArg,
+    /// Experiment 5, auth scenarios only: the client cancels on `Status{1,t1,AuthRequired,false}`
+    /// instead of `Status{1,t1,Working,false}`.
+    pub cancel_auth: bool,
+    /// Experiment 5 reduced cells (`rep-1`; auth scenarios with executor `n` only): the interrupted
+    /// path reports one `Working` before `AuthRequired` instead of two.
+    pub rep1: bool,
+    /// Experiment 6 (`rep-0`; auth scenarios with `part-tasks` only): the interrupted path reports
+    /// no `Working` at all, `Submit` then `AuthRequired` (the experiment-6 design §1).
+    pub rep0: bool,
+    /// Experiment 6 (`cancel-between`, G6): `Go` to both subscribers only after the server took
+    /// `ExecDone`, the client's one `Cancel{2}` only after the server took both `Tap`s, each by a
+    /// hidden latch; the client's cancel has no stream-1 trigger. Also switches M22-E6 on in `spec`.
+    /// Accepted only in the experiment-6 cell (`col-a,auth-c0,part-tasks,done-no,rep-0,…,sub-2`).
+    pub cancel_between: bool,
+    /// Experiment 6 (`sub-2`): a second subscriber `sub6` (visible) on stream 6, shaped as `sub`.
+    pub sub2: bool,
+    /// Experiment 6 (`fix668`, `implf` side only; ignored by `spec`): the fixed a2a-rs port (the
+    /// parked subscriptions get the executor's cancel event, then close).
+    pub fix668: bool,
+    /// Experiment 6 (`union`, `spec` side only; ignored by `implf`): the labelled acceptance union of
+    /// the experiment-6 design §6 (core (a), experiment-5 spec⁺ stream-1 early close, R4 final snapshot per stream).
+    pub union: bool,
+}
+
+/// Experiment 5's scenario selector (`auth-<c0|c1|c2|all>`; `Off` when absent).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AuthArg {
+    Off,
+    All,
+    C0,
+    C1,
+    C2,
+}
+
+/// The credential outcome of branch (c): `C0` no credential (`NoCred`); `C1` a credential, then
+/// `Completed`; `C2` a credential, then `Working` and `Completed`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Auth {
+    C0,
+    C1,
+    C2,
+}
+
+impl AuthArg {
+    /// Is this an auth scenario (branch (c) on, `authority` spawned)?
+    pub fn on(self) -> bool {
+        self != AuthArg::Off
+    }
+
+    /// The fixed outcome, `None` for `All` (and for `Off`, where it is never read).
+    pub fn fixed(self) -> Option<Auth> {
+        match self {
+            AuthArg::Off | AuthArg::All => None,
+            AuthArg::C0 => Some(Auth::C0),
+            AuthArg::C1 => Some(Auth::C1),
+            AuthArg::C2 => Some(Auth::C2),
+        }
+    }
 }
 
 /// Experiment 4's column: `Old` = no `sub` (experiments 1-3, delegation); `A`-`D` = the

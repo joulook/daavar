@@ -22,12 +22,38 @@
 //! it has received the client's `Shutdown` and `sub`'s `End` and every cancel callback is
 //! answered. Requests 5 and 6 are `sub`'s, every other request is the client's. In column `Old`
 //! nothing changes: no `sub`, the server is passed `sub = None`.
+//!
+//! Experiment 5 (auth scenarios, `Args::auth` other than `Off`, columns A and D only; the experiment-5 vocabulary §2-§4):
+//! the executor runs [`exec_auth`] in place of [`exec`]/[`exec_fixed`]. As its first action it
+//! spawns the unobserved `authority` ([`authority`]), passing its own id. Branch (c) replaces the
+//! executor's choice "`Completed` or nothing more" after a `Working` report: it sends
+//! `AuthRequired{task}` to the server and `NeedCred{task}` to `authority` and goes on with its
+//! mailbox loop; `authority` answers exactly one `Cred` or `NoCred`; after its last spontaneous
+//! report the executor sends `ExecDone{task}` (exactly once per `Exec`). Every `CancelCb` is still
+//! answered by one `Canceled`, also after `ExecDone`. On the server's `Shutdown` the executor sends
+//! `Shutdown` to `authority` and ends. The server is passed `auth = true` (its end condition then
+//! also waits for `ExecDone`); in every other scenario `auth = false`, no `authority` is spawned and
+//! the executor is the old one, so every earlier export is unchanged. The client's cancel trigger
+//! is `Status{1,t1,AuthRequired,false}` with `cancel-auth`, `Status{1,t1,Working,false}` otherwise.
+//!
+//! Experiment 6 (the experiment-6 design; `sub-2` cells, auth scenarios in columns A and D only): the
+//! server also spawns a second subscriber `sub6` (observed) after `sub` and before the client; it
+//! runs [`sub6`] (stream 6, `sub`'s column A/D shape) and ends with `SubEnd{6}`. The client sends
+//! `Go` to `sub` and then to `sub6` (or `NoGo` to both). The server is passed an [`E6`] with
+//! `sub6`'s id; it ends only once it also has `SubEnd{6}`, and routes stream 6 to `sub6`.
+//! `rep-0`: the interrupted path is `Submit, AuthRequired` (no `Working`). `cancel-between` (G6):
+//! the client runs [`client_cb`]; the server runs a [`Gate`], which sends the client two hidden
+//! latches (at `?ExecDone`, and once both `Subscribe`s were taken and no `Tap` is outstanding).
+//! Without `sub-2` nothing changes: no `sub6`, `E6::default()`, the old client.
 
 use std::sync::Arc;
 
 use traceforge::program::Entry;
 use traceforge::thread::{self, ThreadId};
-use traceforge::{nondet, recv_msg_block, send_msg};
+use traceforge::{
+    nondet, recv_msg_block, recv_tagged_msg_block, recv_tagged_msg_block_as, send_msg, send_tagged_msg_as,
+    Nondet, Visibility,
+};
 
 use crate::msgs::*;
 
@@ -73,8 +99,13 @@ pub fn client(server: ThreadId, recancel: bool) {
 /// `Status{1,t1,Working,false}` while the stream is open; it ends once the stream closed and a
 /// sent cancel was answered). Column B: `!Disconnect{1}` right after `Go`/`NoGo`; no cancel, no
 /// loop. Then `!Get{3}`, wait for any answer with request 3, discarding everything else read
-/// meanwhile, and `!Shutdown`.
-pub fn client4(server: ThreadId, sub: ThreadId, column: Column) {
+/// meanwhile, and `!Shutdown`. Experiment 5: with `cancel_auth` the cancel's trigger is the first
+/// `Status{1,t1,AuthRequired,false}` instead (otherwise the same rule).
+///
+/// Experiment 6 (`sub-2`, `sub6 = Some`): each `Go`/`NoGo` to `sub` is followed at once by the same
+/// message to `sub6`. With `sub6 = None` nothing changes.
+pub fn client4(server: ThreadId, sub: ThreadId, sub6: Option<ThreadId>, column: Column, cancel_auth: bool) {
+    let trigger = if cancel_auth { State::AuthRequired } else { State::Working };
     send_msg(server, ToServer::SendStream { req: 1 });
     let (mut canc, mut answered, mut closed) = (false, false, false);
     let mut first = column != Column::D;
@@ -82,9 +113,13 @@ pub fn client4(server: ThreadId, sub: ThreadId, column: Column) {
         let m = recv_msg_block::<ToClient>();
         if first {
             first = false;
-            match m {
-                ToClient::TaskItem { req: 1, .. } | ToClient::Status { req: 1, .. } => send_msg(sub, ToClient::Go { task: t1() }),
-                _ => send_msg(sub, ToClient::NoGo),
+            let go = matches!(m, ToClient::TaskItem { req: 1, .. } | ToClient::Status { req: 1, .. });
+            for s in std::iter::once(sub).chain(sub6) {
+                if go {
+                    send_msg(s, ToClient::Go { task: t1() });
+                } else {
+                    send_msg(s, ToClient::NoGo);
+                }
             }
         }
         if column == Column::B {
@@ -92,7 +127,7 @@ pub fn client4(server: ThreadId, sub: ThreadId, column: Column) {
             break;
         }
         match m {
-            ToClient::Status { req: 1, state: State::Working, fin: false, .. } if !canc && !closed => {
+            ToClient::Status { req: 1, state, fin: false, .. } if state == trigger && !canc && !closed => {
                 send_msg(server, ToServer::Cancel { req: 2, task: t1() });
                 canc = true;
             }
@@ -148,6 +183,167 @@ pub fn sub(server: ThreadId, column: Column) {
     send_msg(server, ToServer::End);
 }
 
+/// Experiment 6: the tag of the hidden latch (G6), the only tagged message of the benchmark.
+pub const LATCH_TAG: u32 = 6;
+
+/// Experiment 6: a visible receive of an untagged message (every message but the latch).
+fn recv_visible() -> ToClient {
+    recv_tagged_msg_block(|_, tag| tag.is_none())
+}
+
+/// Experiment 6: the hidden receive of the next latch; its `n`.
+fn recv_latch() -> u32 {
+    match recv_tagged_msg_block_as::<_, ToClient>(Visibility::Invisible, |_, tag| tag == Some(LATCH_TAG)) {
+        ToClient::Latch { n } => n,
+        m => panic!("client: a latch tag on {m:?}"),
+    }
+}
+
+/// The client of experiment 6's `cancel-between` (G6; the experiment-6 design §1, §5). `!SendStream{1}`;
+/// the first latch (the server took `ExecDone`) is taken by a hidden tagged receive, which passes
+/// the untagged messages queued before it; then `!Go{t1}` to `sub` and to `sub6`. The second latch
+/// (the server took both `Subscribe`s and no `Tap` is outstanding) likewise, then the single
+/// `!Cancel{2,t1}`. Neither gate needs any visible receive: not the `Au` item, not stream 1's
+/// close. Every other receive is visible and untagged, in the mailbox's fifo order; before each of
+/// the three gated sends (`Go` to `sub`, `Go` to `sub6`, `Cancel`) the client receives a
+/// nondeterministic number k of the messages the server had sent before the governing latch
+/// (0 ≤ k ≤ those not yet received; `Latch{n}` gives their number, so these receives never block).
+/// So each gated send is placed on its own among the visible receives of the messages queued
+/// before its latch, in fifo order. Intended to give the visible client words of a client that
+/// reads its mailbox in order and sends each `Go` at any time after `?ExecDone` and `Cancel` at any
+/// time after both `?Tap`s, as far as the messages queued before each latch are concerned.
+/// (Server steps can run between the `Go`s and the second latch, e.g. a subscriber attaching and
+/// its `Tap`, and under `spec union` an early stream-1 close; a message the server sends to the
+/// client then is counted in the second latch, and one sent after it is read after `Cancel`.)
+/// Then it drains until stream 1 has closed
+/// and the cancel is answered (any message for request 2), `!Get{3}`, waits for any answer with
+/// request 3, discarding everything else, and `!Shutdown`.
+pub fn client_cb(server: ThreadId, sub: ThreadId, sub6: ThreadId) {
+    send_msg(server, ToServer::SendStream { req: 1 });
+    let (mut got, mut closed, mut answered) = (0u32, false, false);
+    fn take(got: &mut u32, closed: &mut bool, answered: &mut bool) {
+        let m = recv_visible();
+        *got += 1;
+        match m {
+            ToClient::StreamClose { req: 1 } => *closed = true,
+            _ if m.req() == 2 => *answered = true,
+            _ => {}
+        }
+    }
+    // Before a gated send: k of the `n - got` messages queued before the latch (no choice point
+    // when there is none).
+    fn some_of(n: u32, got: &mut u32, closed: &mut bool, answered: &mut bool) {
+        let left = (n - *got) as usize;
+        let k = if left == 0 { 0 } else { (0..=left).nondet() };
+        for _ in 0..k {
+            take(got, closed, answered);
+        }
+    }
+    let n = recv_latch();
+    some_of(n, &mut got, &mut closed, &mut answered);
+    send_msg(sub, ToClient::Go { task: t1() });
+    some_of(n, &mut got, &mut closed, &mut answered);
+    send_msg(sub6, ToClient::Go { task: t1() });
+    let n = recv_latch();
+    some_of(n, &mut got, &mut closed, &mut answered);
+    send_msg(server, ToServer::Cancel { req: 2, task: t1() });
+    while !(closed && answered) {
+        take(&mut got, &mut closed, &mut answered);
+    }
+    send_msg(server, ToServer::Get { req: 3, task: t1() });
+    while recv_visible().req() != 3 {}
+    send_msg(server, ToServer::Shutdown);
+}
+
+/// Experiment 6's second subscriber (`sub-2`; columns A and D only): `sub`'s column A/D script on
+/// stream 6. Column A: read until `Go{task}` or `NoGo` (on `NoGo` the task is `t1`); column D: no
+/// wait, the task is `t1`. `!Subscribe{6,task}`; read until `StreamClose{6}` or `SubErr{6}`;
+/// `!SubEnd{6}` (identifiable against `sub`'s `End`).
+pub fn sub6(server: ThreadId, column: Column) {
+    assert!(matches!(column, Column::A | Column::D), "sub6: columns A and D only");
+    let task = if column == Column::D {
+        t1()
+    } else {
+        loop {
+            match recv_msg_block::<ToClient>() {
+                ToClient::Go { task } => break task,
+                ToClient::NoGo => break t1(),
+                _ => {}
+            }
+        }
+    };
+    send_msg(server, ToServer::Subscribe { req: 6, task });
+    loop {
+        match recv_msg_block::<ToClient>() {
+            ToClient::StreamClose { req: 6 } | ToClient::SubErr { req: 6, .. } => break,
+            _ => {}
+        }
+    }
+    send_msg(server, ToServer::SubEnd { req: 6 });
+}
+
+/// Experiment 6: what a server is passed beyond experiment 5's arguments; all off
+/// (`E6::default()`) outside `sub-2` cells.
+#[derive(Clone, Copy, Default)]
+pub struct E6 {
+    /// `sub6`'s id (`sub-2`): stream 6 goes to it, and the server also waits for its `SubEnd{6}`.
+    pub sub6: Option<ThreadId>,
+    /// `cancel-between`: run the [`Gate`]; `spec` also applies M22-E6.
+    pub cb: bool,
+    /// `union`: `spec` runs the labelled acceptance union (the experiment-6 design §6).
+    pub union: bool,
+    /// `fix668`: `implf` runs the fixed between-turns release.
+    pub fix668: bool,
+}
+
+/// Experiment 6, G6's hidden scheduling latch, on the server's side (a harness device, the same in
+/// every server; no SDK or specification counterpart). The server reports every message it sends
+/// to the client ([`Gate::sent`]) and, after each step (after all of the step's sends),
+/// [`Gate::after`]. Latch 1 goes out at the end of the step that took `ExecDone`; latch 2 at the end
+/// of the first step after which both `Subscribe{5}` and `Subscribe{6}` were taken and no `Tap` is
+/// outstanding (in the E6 cell: the step of the later of `?Tap5`, `?Tap6`). Each is
+/// `Latch{n}`, n = the messages sent to the client before it, sent with an `Invisible` annotation
+/// and the tag [`LATCH_TAG`]: in no exported word. Off (`cb` false): it sends nothing.
+pub struct Gate {
+    on: bool,
+    client: ThreadId,
+    sent: u32,
+    xd: bool,
+    subs: u32,
+    stage: u8,
+}
+
+impl Gate {
+    pub fn new(on: bool, client: ThreadId) -> Self {
+        Gate { on, client, sent: 0, xd: false, subs: 0, stage: 0 }
+    }
+
+    /// One message sent by the server to the client.
+    pub fn sent(&mut self) {
+        self.sent += 1;
+    }
+
+    /// The end of a step that received `m` (`taps_out`: a `Tap` is still outstanding after it).
+    pub fn after(&mut self, m: &ToServer, taps_out: bool) {
+        if !self.on {
+            return;
+        }
+        match m {
+            ToServer::ExecDone { .. } => self.xd = true,
+            ToServer::Subscribe { .. } => self.subs += 1,
+            _ => {}
+        }
+        if self.stage == 0 && self.xd {
+            self.stage = 1;
+            send_tagged_msg_as(self.client, Visibility::Invisible, LATCH_TAG, ToClient::Latch { n: self.sent });
+        }
+        if self.stage == 1 && self.subs == 2 && !taps_out {
+            self.stage = 2;
+            send_tagged_msg_as(self.client, Visibility::Invisible, LATCH_TAG, ToClient::Latch { n: self.sent });
+        }
+    }
+}
+
 /// The agent's answer to `Exec`, as a nondeterministic procedure (`call_llm`): a plain Message
 /// (`Reply`), or a task: first report `Submit` (the Task object first) or `Working` (a status
 /// first); then `Completed` at once, or `Working` and then `Completed` or nothing more (it keeps
@@ -158,12 +354,19 @@ pub fn call_llm(server: ThreadId, task: String) {
 
 /// Choices of [`call_llm`] fixed in advance, used only to split an exploration into parts: the
 /// Message (`Some(true)`) or a task (`Some(false)`); the first report `Submit` (`Some(true)`) or
-/// `Working`; `Completed` at once (`Some(true)`) or `Working` first.
+/// `Working`; `Completed` at once (`Some(true)`) or `Working` first. Experiment 5: the credential
+/// outcome of branch (c) (`None`: open, as `auth-all`; read only by [`exec_auth`] and [`authority`]).
 #[derive(Clone, Copy, Default)]
 pub struct Fixed {
     pub message: Option<bool>,
     pub submit: Option<bool>,
     pub complete: Option<bool>,
+    pub auth: Option<Auth>,
+    /// `rep-1`: [`call_llm_auth`]'s interrupted path after a first `Working` reports no second one.
+    pub rep1: bool,
+    /// Experiment 6, `rep-0` (with `part-tasks`): [`call_llm_auth`]'s interrupted path after
+    /// `Submit` reports no `Working` (`Submit, AuthRequired`).
+    pub rep0: bool,
 }
 
 /// [`call_llm`] with some choices fixed (see [`Fixed`]).
@@ -217,7 +420,137 @@ pub fn exec_fixed(server: ThreadId, task_first: bool, llm: bool, fx: Fixed) {
     }
 }
 
-/// The executor's choices fixed by `Args::part` and `Args::done` (VOCAB-4 §2).
+/// Experiment 5: [`call_llm_fixed`] with branch (c) in place of the choice "`Completed` or nothing
+/// more" after the second `Working` (env.rs:184 before experiment 5). The paths without the
+/// interruption end with `ExecDone`; the interrupted path sends `AuthRequired` to the server and
+/// `NeedCred` to `authority`, and returns `true` (the executor now waits for the credential).
+fn call_llm_auth(server: ThreadId, authority: ThreadId, task: String, fx: Fixed) -> bool {
+    if fx.message.unwrap_or_else(nondet) {
+        send_msg(server, ToServer::Reply { task: task.clone() });
+        send_msg(server, ToServer::ExecDone { task });
+        return false;
+    }
+    let submit = fx.submit.unwrap_or_else(nondet);
+    if submit {
+        send_msg(server, ToServer::Submit { task: task.clone() });
+    } else {
+        send_msg(server, ToServer::Working { task: task.clone() });
+    }
+    if fx.complete.unwrap_or_else(nondet) {
+        send_msg(server, ToServer::Completed { task: task.clone() });
+        send_msg(server, ToServer::ExecDone { task });
+        return false;
+    }
+    // `rep-1` (reduced cells): after a first `Working` no second one before the interruption; after
+    // a first `Submit` the `Working` stays (it is the only one). Experiment 6, `rep-0` (only with
+    // `part-tasks`, so after `Submit`): no `Working` at all (the experiment-6 design §1, Submitted ->
+    // AuthRequired).
+    if !(fx.rep1 && !submit) && !fx.rep0 {
+        send_msg(server, ToServer::Working { task: task.clone() });
+    }
+    send_msg(server, ToServer::AuthRequired { task: task.clone() });
+    send_msg(authority, ToClient::NeedCred { task });
+    true
+}
+
+/// Experiment 5: the executor of the auth scenarios. First it spawns `authority` with its own id.
+/// On `Exec`: with `llm` [`call_llm_auth`]; otherwise the former script (variant A `Submit`;
+/// `Working`) with branch (c) in place of its choice "`Completed` or nothing more" (env.rs:209
+/// before experiment 5): `AuthRequired` to the server, `NeedCred` to `authority`. On `Cred`: if no
+/// cancel callback has been answered, `Completed` (c1) or `Working` then `Completed` (c2), as fixed
+/// by `fx.auth` or open; after an answered callback, no report; then `ExecDone`. On `NoCred`:
+/// `ExecDone`. On every `CancelCb`: one `Canceled`, at any time. On `Shutdown`: `Shutdown` to
+/// `authority` and end; a `Shutdown` received while the credential is still awaited is remembered
+/// and acted on once the answer is handled (a guard: the server sends `Shutdown` only after
+/// `ExecDone`, which follows the answer).
+pub fn exec_auth(server: ThreadId, task_first: bool, llm: bool, fx: Fixed) {
+    let me = thread::current().id();
+    let auth = fx.auth;
+    let authority = thread::Builder::new()
+        .name("authority".to_string())
+        .spawn(move || authority(me, auth))
+        .unwrap()
+        .thread()
+        .id();
+    let (mut waiting, mut canceled, mut shutdown) = (false, false, false);
+    loop {
+        match recv_msg_block::<ToExec>() {
+            ToExec::Exec { task } if llm => {
+                assert!(!waiting, "exec: a second Exec while a credential is awaited");
+                waiting = call_llm_auth(server, authority, task, fx);
+            }
+            ToExec::Exec { task } => {
+                assert!(!waiting, "exec: a second Exec while a credential is awaited");
+                if task_first {
+                    send_msg(server, ToServer::Submit { task: task.clone() });
+                }
+                send_msg(server, ToServer::Working { task: task.clone() });
+                send_msg(server, ToServer::AuthRequired { task: task.clone() });
+                send_msg(authority, ToClient::NeedCred { task });
+                waiting = true;
+            }
+            ToExec::CancelCb { task } => {
+                send_msg(server, ToServer::Canceled { task });
+                canceled = true;
+            }
+            ToExec::Cred { task } => {
+                assert!(waiting, "exec: a credential nobody asked for");
+                waiting = false;
+                if !canceled {
+                    let c2 = match fx.auth {
+                        Some(Auth::C1) => false,
+                        Some(Auth::C2) => true,
+                        None => nondet(),
+                        Some(Auth::C0) => panic!("exec: a credential under auth-c0"),
+                    };
+                    if c2 {
+                        send_msg(server, ToServer::Working { task: task.clone() });
+                    }
+                    send_msg(server, ToServer::Completed { task: task.clone() });
+                }
+                send_msg(server, ToServer::ExecDone { task });
+            }
+            ToExec::NoCred { task } => {
+                assert!(waiting, "exec: an answer nobody asked for");
+                waiting = false;
+                send_msg(server, ToServer::ExecDone { task });
+            }
+            ToExec::Shutdown => shutdown = true,
+            m => panic!("exec: unexpected {m:?}"),
+        }
+        if shutdown && !waiting {
+            send_msg(authority, ToClient::Shutdown);
+            return;
+        }
+    }
+}
+
+/// Experiment 5: the credential authority (unobserved, not a daemon). On `NeedCred{task}` from the
+/// executor: exactly one answer, `NoCred{task}` under c0, `Cred{task}` under c1/c2, either when the
+/// outcome is open (`auth-all`). On `Shutdown` from the executor: it ends.
+pub fn authority(exec: ThreadId, auth: Option<Auth>) {
+    loop {
+        match recv_msg_block::<ToClient>() {
+            ToClient::NeedCred { task } => {
+                let cred = match auth {
+                    Some(Auth::C0) => false,
+                    Some(Auth::C1 | Auth::C2) => true,
+                    None => nondet(),
+                };
+                if cred {
+                    send_msg(exec, ToClient::Cred { task });
+                } else {
+                    send_msg(exec, ToClient::NoCred { task });
+                }
+            }
+            ToClient::Shutdown => return,
+            m => panic!("authority: unexpected {m:?}"),
+        }
+    }
+}
+
+/// The executor's choices fixed by `Args::part` and `Args::done` (the experiment-4 vocabulary §2), and experiment 5's
+/// `Args::auth`.
 fn fixed_of(args: Args) -> Fixed {
     let (message, submit) = match args.part {
         Part::All => (None, None),
@@ -230,19 +563,26 @@ fn fixed_of(args: Args) -> Fixed {
         Done::Yes => Some(true),
         Done::No => Some(false),
     };
-    Fixed { message, submit, complete }
+    Fixed { message, submit, complete, auth: args.auth.fixed(), rep1: args.rep1, rep0: args.rep0 }
 }
 
 /// Spawns `server`; the server's thread first spawns `exec`, then (columns A-D) `sub`, then
-/// `client`, and runs `server(client, sub, exec)` (`sub = None` in column `Old`), which must end
-/// as described above. The main thread waits for the server.
-pub fn launch(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId)) {
+/// `client`, and runs `server(client, sub, exec, auth, e6)` (`sub = None` in column `Old`; `auth`
+/// true only in an auth scenario), which must end as described above. The main thread waits for the
+/// server. Experiment 5: in an auth scenario the executor is [`exec_auth`] with every choice of
+/// `Args` (`part`, `done`, `auth`), whether or not `part` splits. Experiment 6 (`sub-2`): `sub6` is
+/// spawned after `sub` and before the client; the client is [`client_cb`] under `cancel-between`,
+/// [`client4`] otherwise; `e6` carries `sub6` and the switches. Elsewhere `e6 = E6::default()`.
+pub fn launch(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId, bool, E6)) {
     let named = |n: &str| thread::Builder::new().name(n.to_string());
     let srv = named("server")
         .spawn(move || {
             let me = thread::current().id();
             let named = |n: &str| thread::Builder::new().name(n.to_string());
-            let ex = if args.part == Part::All {
+            let ex = if args.auth.on() {
+                let fx = fixed_of(args);
+                named("exec").spawn(move || exec_auth(me, args.task_first, args.llm, fx)).unwrap().thread().id()
+            } else if args.part == Part::All {
                 named("exec").spawn(move || exec(me, args.task_first, args.llm)).unwrap().thread().id()
             } else {
                 let fx = fixed_of(args);
@@ -250,12 +590,24 @@ pub fn launch(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId)) {
             };
             if args.column == Column::Old {
                 let cl = named("client").spawn(move || client(me, args.recancel)).unwrap().thread().id();
-                server(cl, None, ex);
+                server(cl, None, ex, false, E6::default());
             } else {
                 let col = args.column;
+                let ca = args.cancel_auth;
                 let sb = named("sub").spawn(move || sub(me, col)).unwrap().thread().id();
-                let cl = named("client").spawn(move || client4(me, sb, col)).unwrap().thread().id();
-                server(cl, Some(sb), ex);
+                let sb6 = if args.sub2 {
+                    Some(named("sub6").spawn(move || sub6(me, col)).unwrap().thread().id())
+                } else {
+                    None
+                };
+                let cl = if args.cancel_between {
+                    let s6 = sb6.expect("cancel-between runs with sub-2");
+                    named("client").spawn(move || client_cb(me, sb, s6)).unwrap().thread().id()
+                } else {
+                    named("client").spawn(move || client4(me, sb, sb6, col, ca)).unwrap().thread().id()
+                };
+                let e6 = E6 { sub6: sb6, cb: args.cancel_between, union: args.union, fix668: args.fix668 };
+                server(cl, Some(sb), ex, args.auth.on(), e6);
             }
         })
         .unwrap();
@@ -357,7 +709,7 @@ pub fn exec_a(a: ThreadId, b: ThreadId, task_first: bool, gated: bool, llm: bool
 /// "serverB", then runs [`exec_a`]; serverB spawns "execB" (the one-server executor, [`exec`]), then runs
 /// `server(execA, None, execB)`. Both servers run the same `server` function. The main thread waits for
 /// serverA. Shutdown chain: client -> serverA -> execA -> serverB -> execB.
-pub fn launch2(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId)) {
+pub fn launch2(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId, bool, E6)) {
     let named = |n: &str| thread::Builder::new().name(n.to_string());
     let srv_a = named("serverA")
         .spawn(move || {
@@ -384,9 +736,12 @@ pub fn launch2(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId)) {
                                 },
                                 submit: opt(args.b_kind),
                                 complete: opt(args.b_cont),
+                                auth: None,
+                                rep1: false,
+                                rep0: false,
                             };
                             let eb = named("execB").spawn(move || exec_fixed(b, args.task_first, args.llm, fx)).unwrap().thread().id();
-                            server(ea, None, eb);
+                            server(ea, None, eb, false, E6::default());
                         })
                         .unwrap()
                         .thread()
@@ -397,7 +752,7 @@ pub fn launch2(args: Args, server: fn(ThreadId, Option<ThreadId>, ThreadId)) {
                 .thread()
                 .id();
             let cl = named("client").spawn(move || client(a, args.recancel)).unwrap().thread().id();
-            server(cl, None, ea);
+            server(cl, None, ea, false, E6::default());
         })
         .unwrap();
     srv_a.join().unwrap();

@@ -5,6 +5,11 @@
 //! for the task-first patch, `fork mc:N` for the message-close patch). Every other line, and every
 //! `handler.rs:N` citation, is `imp.rs`'s, on the unfixed source below.
 //!
+//! Pins by experiment: column `Old` (E1-E3) = the fork patches on `e7d507b` over `700a6a28`
+//! (`handler.rs:N`); E4 = `6fe8e56f` (`h:N`); E5 and E6 = `7b6de5d` (same `handler.rs` blob
+//! `fa500c13`, so every `h:N` holds); E6's `fix668` = a fix of `cancel_task` for the parked subscriptions
+//! (to be proposed upstream; cited by item name, not line).
+//!
 //! The unfixed program: the server core of a2a-rs (a2aproject/a2a-rs at
 //! 700a6a28eb001f6fc32bc9446078ff87bdd18c6c: `a2a-server/src/handler.rs`,
 //! `a2a-server/src/task_store/store.rs`, `a2a-server/src/task_store/inmemory.rs`) rewritten as one
@@ -33,7 +38,7 @@
 //! nondeterministic position among that step's stream items (before, between or after them); the
 //! stream items keep their own order.
 //!
-//! Experiment 4 (columns A-D: `sub` is spawned, the server is passed `Some(sub)`; MAP-rust.md §11
+//! Experiment 4 (columns A-D: `sub` is spawned, the server is passed `Some(sub)`; the a2a-rs mapping §11
 //! and §11.9): the same server at a2a-rs `6fe8e56f7d524894e49b45a9edf212f7cc8b0367` (main
 //! `aa379802` + PR #587), where the two fixes above are in main. Citations of that pin are written
 //! `h:N` (`a2a-server/src/handler.rs` at `6fe8e56f`); every `handler.rs:N` above stays the old
@@ -48,6 +53,39 @@
 //! interleaving that keeps each request's own order (CE8: each response stream is polled by its
 //! own transport task, `sse.rs:66-86`), the cancel's answer being one more request among them.
 //! Column `Old` runs exactly the code above (no `sub`, stream 1 only).
+//!
+//! Experiment 5 (auth scenarios, columns A/D; the a2a-rs mapping §12): a2a-rs at
+//! `7b6de5dacd9c2f33b74269c9a3605e1ea1dd1fbb`, whose `handler.rs` is byte-identical to `6fe8e56f`'s
+//! (blob `fa500c13`), so every `h:N` above holds. Added: the stored state `AuthRequired` (not
+//! terminal, `ty:139-144`; the store allows `Working -> AuthRequired -> Working/Completed/Canceled`,
+//! `im:102`, `im:119-136`); the executor's `AuthRequired` report is an ordinary status event of the
+//! drive (`h:641`, `h:657`, not terminal `h:658`): published, no close (§12.2 items 1-2, 6); the
+//! executor's `ExecDone` is the end of its execute stream (`h:626` exits, `finish` `h:680`):
+//! `drive_end(None)` while the drive still reads, closing every attached stream unless a
+//! registered cancel holds the execution (§12.2 items 4-5); nothing when the drive already ended
+//! (the stream was dropped with the loop). A subscribe while the credential is awaited takes the
+//! registered branch with the `AuthRequired` snapshot; after `ExecDone` (c0) the between-turns
+//! branch, ended by the cancel's `release` (§12.3). Cancel at `AuthRequired`: the existing path
+//! (§12.4). Nothing else changes; in every non-auth scenario none of this is reachable.
+//!
+//! Experiment 6 (the experiment-6 design; `sub-2` cells only; a2a-rs `7b6de5d`, the a2a-rs mapping §12.3 item 3,
+//! §12.4 item 4): routing only, no new SDK path. Stream 6 is the second subscriber `sub6`'s
+//! (routed to it), its own receiver/waiter exactly as stream 5's (`open[6]`, `waiting[6]`,
+//! `tap[6]`); its `SubEnd{6}` is recorded as `End` is, and the harness's end condition also waits
+//! for it. In the E6 cell both subscriptions arrive after `ExecDone` (G6), so both take the
+//! between-turns branch (`h:1470-1476`) and are ended by the cancel's `release` (`h:1435`,
+//! `h:186-192`): each gets the committed `Task(Canceled)` and its close; the executor's `Canceled`
+//! is applied but published nowhere (no execution registered, `h:1336` `None`). G6's hidden latch is
+//! `env::Gate` (harness). `fix668` (D3b, a separate switch): the fixed `cancel_task` of the a2a-rs
+//! fix (cited by name, to be proposed upstream): `cancel_task` takes the
+//! registered execution or, with none, the waiting subscriptions (`get_or_take_waiting`) into a
+//! `ParkedCancel`; the cancel stream's events go to its `items` (`parked.items.push`); when it is
+//! dropped (`impl Drop for ParkedCancel`) every taken waiter gets the items in order, with the
+//! committed `status_update` appended only when they do not end in a terminal event or an error,
+//! and no snapshot. So each parked subscription gets the executor's `Status(Canceled, final)` and
+//! its stream ends at that terminal event; `release` then finds no waiters. With an active
+//! execution: `publish` and `release` as before. The fix's other parts (`task_then_events`, the
+//! appended status, the error and push-failure paths) are unreachable in the E6 cell.
 
 use traceforge::thread::ThreadId;
 use traceforge::{recv_msg_block, send_msg, Nondet};
@@ -62,6 +100,8 @@ use crate::msgs::*;
 enum St {
     Submitted,
     Working,
+    /// Experiment 5: `TASK_STATE_AUTH_REQUIRED`, not terminal (`ty:139-144`).
+    AuthRequired,
     Completed,
     Canceled,
     Failed,
@@ -77,6 +117,7 @@ impl St {
         match self {
             St::Submitted => State::Submitted,
             St::Working => State::Working,
+            St::AuthRequired => State::AuthRequired,
             St::Completed => State::Completed,
             St::Canceled => State::Canceled,
             St::Failed => panic!("a FAILED task state is never stored in this program"),
@@ -175,6 +216,18 @@ struct Server {
     /// `open_with_task` holds until the response stream's first item; `None` once that item went
     /// by, or before any streaming send.
     baseline: Option<St>,
+    /// Experiment 5: an auth scenario (the executor ends its execute stream with `ExecDone`), and
+    /// `ExecDone` received (the harness's end condition, the experiment-5 vocabulary §3).
+    auth: bool,
+    xd: bool,
+    /// Experiment 6: `sub6` (`sub-2`; stream 6 goes to it, else to `sub`), and its `SubEnd{6}`
+    /// received (the harness's end condition).
+    sub6: Option<ThreadId>,
+    ended_sub6: bool,
+    /// Experiment 6, D3b: the fixed `cancel_task` (`fix668`).
+    fix668: bool,
+    /// Experiment 6: G6's hidden latch (harness; off outside `cancel-between`).
+    gate: env::Gate,
 }
 
 impl Server {
@@ -213,7 +266,15 @@ impl Server {
             };
             let (r, l) = &mut lanes[i];
             let m = l.pop_front().unwrap();
-            let to = if matches!(*r, 5 | 6) { self.sub.unwrap() } else { self.client };
+            // Experiment 6: stream 6 goes to `sub6` when there is one (`sub-2`).
+            let to = match *r {
+                5 => self.sub.unwrap(),
+                6 => self.sub6.or(self.sub).unwrap(),
+                _ => {
+                    self.gate.sent();
+                    self.client
+                }
+            };
             send_msg(to, m);
         }
         if let Some(r) = self.step_tap.take() {
@@ -525,6 +586,20 @@ impl Server {
         }
     }
 
+    /// Experiment 5: `ExecDone`, the end of the executor's execute stream (`h:626` exits; no
+    /// failure, so `finish` only, `h:680`; the a2a-rs mapping §12.2 item 5, §12.5). While the drive still
+    /// reads: `drive_end(None)`, which closes every attached stream unless a registered cancel
+    /// holds the execution (`h:1336`, `FinishCancelOnDrop` `h:220-272`). After the drive ended (a
+    /// terminal item, an error, or a cancel's terminal snapshot): the stream was dropped with the
+    /// loop, nothing is read.
+    fn exec_done(&mut self) {
+        assert!(self.auth && !self.xd, "server: one ExecDone, auth scenarios only");
+        self.xd = true;
+        if self.driving {
+            self.drive_end(None);
+        }
+    }
+
     /// `cancel_task` up to its wait on the executor's cancel stream (`handler.rs:1169-1229`).
     fn cancel(&mut self, req: u32) {
         let task = match self.load_task() {
@@ -571,26 +646,48 @@ impl Server {
         if p.execution {
             self.publish(item, updated);
         }
+        // FIX 668 (`cancel_task`, the `parked.items.push(Ok(event))` arm): with no active
+        // execution the event is kept for the taken waiters; it is terminal, so `ParkedCancel`'s
+        // `Drop` appends no `status_update`.
+        // The fix takes the waiters at the cancel's start (`get_or_take_waiting`, before
+        // `executor.cancel`); this program takes them here, at `?X`. In the port the two are the
+        // same: `begin_cancel` committed CANCELED at `?Cn2`, and a subscribe is one atomic step that
+        // reads the store, so one taken after `?Cn2` is refused (terminal) and never waits; the
+        // waiters at `?X` are exactly those at `?Cn2`.
+        let between_turns: Vec<Item> = if self.fix668 && !p.execution { vec![item] } else { Vec::new() };
         // the event is terminal: the loop ends (`handler.rs:1250-1253`); `finish`
         // (`handler.rs:1275-1277`).
         if p.execution {
             self.finish();
         }
-        // `handler.rs:1284`, `1297` (`release` has no waiting subscriptions here).
+        // `handler.rs:1284`, `1297` (`release` has no waiting subscriptions in column Old).
         let answer = match self.load_task() {
             Ok(s) => ToClient::CancelOk { req: p.req, task: t1(), state: s.observed() },
             Err(e) => ToClient::Err { req: p.req, code: ErrCode(e.name()) },
         };
         if self.sub.is_some() {
             // Columns A-D: `release` (`h:1435`, `h:186-192`; row RL): every between-turns stream
-            // gets the committed task and ends (unreachable here: no cancel on the Message path).
+            // gets the committed task and ends. Reachable in experiment 5 only (the a2a-rs mapping §12.3 item 3,
+            // §12.4 item 4: c0, a subscribe between `ExecDone` and the cancel's commit); in E4 no
+            // cancel reaches it.
+            // Experiment 6: with two parked subscriptions (`sub-2`) both are released here.
             for r in [5u32, 6] {
                 let k = r as usize;
                 if self.waiting[k] {
                     self.open[k] = false;
                     self.waiting[k] = false;
-                    let st = self.load_task().expect("a released task is stored").observed();
-                    self.to_client(ToClient::TaskItem { req: r, task: t1(), state: st });
+                    if between_turns.is_empty() {
+                        let st = self.load_task().expect("a released task is stored").observed();
+                        self.to_client(ToClient::TaskItem { req: r, task: t1(), state: st });
+                    } else {
+                        // FIX 668, `impl Drop for ParkedCancel`: the waiter's stream reads the items in
+                        // order (`subscription_stream(receiver, None, 0)`, `h:526-583`; no snapshot)
+                        // and ends after the terminal one (`h:556`).
+                        for &ev in &between_turns {
+                            let Item::Status(s) = ev else { unreachable!("a cancel event is a status") };
+                            self.to_client(ToClient::Status { req: r, task: t1(), state: s.observed(), fin: s.terminal() });
+                        }
+                    }
                     self.to_client(ToClient::StreamClose { req: r });
                 }
             }
@@ -661,8 +758,14 @@ impl Server {
 /// forwards `Shutdown` to the executor and returns. Until then every message is handled as usual.
 ///
 /// Columns A-D: the server also ends only once `sub` has sent `End` and no `Tap` it sent is still
-/// unreceived (MAP-rust §11.6, §11.9).
-fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
+/// unreceived (the a2a-rs mapping §11.6, §11.9).
+///
+/// Experiment 5: in an auth scenario (`auth`) the server also ends only once `ExecDone` has been
+/// received (the experiment-5 vocabulary §3).
+///
+/// Experiment 6 (`sub-2`): also `sub6`'s `SubEnd{6}`; under `cancel-between` the G6 latch is sent
+/// after each step's sends (`env::Gate`).
+fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId, auth: bool, e6: env::E6) {
     let mut shutdown = false;
     let mut s = Server {
         client,
@@ -685,9 +788,17 @@ fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
         pending: None,
         held: None,
         baseline: None,
+        auth,
+        xd: false,
+        sub6: e6.sub6,
+        ended_sub6: false,
+        fix668: e6.fix668,
+        gate: env::Gate::new(e6.cb, client),
     };
     loop {
-        match recv_msg_block::<ToServer>() {
+        let m = recv_msg_block::<ToServer>();
+        let seen = m.clone();
+        match m {
             ToServer::Shutdown => shutdown = true,
             ToServer::SendStream { req } => s.send_stream(req),
             ToServer::Cancel { req, task } => {
@@ -719,10 +830,23 @@ fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
                 s.canceled()
             }
             // Experiment 4 (columns A-D).
-            m @ (ToServer::Subscribe { .. } | ToServer::Disconnect { .. } | ToServer::End | ToServer::Tap { .. })
+            m @ (ToServer::Subscribe { .. }
+            | ToServer::Disconnect { .. }
+            | ToServer::End
+            | ToServer::Tap { .. }
+            | ToServer::SubEnd { .. })
                 if s.sub.is_none() =>
             {
                 panic!("server: unexpected {m:?} (column Old)")
+            }
+            // Experiment 5 (the a2a-rs mapping §12.5): an ordinary status event; the end of the execute stream.
+            ToServer::AuthRequired { task } => {
+                assert_eq!(task, T1);
+                s.drive(Item::Status(St::AuthRequired))
+            }
+            ToServer::ExecDone { task } => {
+                assert_eq!(task, T1);
+                s.exec_done()
             }
             ToServer::Subscribe { req, task } => {
                 assert_eq!(task, T1);
@@ -730,6 +854,11 @@ fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
             }
             ToServer::Disconnect { req } => s.disconnect(req),
             ToServer::End => s.ended_sub = true,
+            // Experiment 6: `sub6`'s last message (a harness invariant: once, from `sub6`).
+            ToServer::SubEnd { req } => {
+                assert!(req == 6 && s.sub6.is_some() && !s.ended_sub6, "server: one SubEnd{{6}} from sub6");
+                s.ended_sub6 = true
+            }
             // Row TP: the self-message is discharged; nothing else (no SDK counterpart, E9).
             ToServer::Tap { req } => {
                 // A harness invariant (only `subscribe` sends `Tap`), no SDK counterpart.
@@ -740,8 +869,10 @@ fn server(client: ThreadId, sub: Option<ThreadId>, exec: ThreadId) {
         if s.sub.is_some() {
             s.flush();
         }
-        let sub_done = s.sub.is_none() || (s.ended_sub && !s.tap.contains(&true));
-        if shutdown && s.pending.is_none() && sub_done {
+        // Experiment 6, G6: the hidden latch after the step's sends.
+        s.gate.after(&seen, s.tap.contains(&true));
+        let sub_done = s.sub.is_none() || (s.ended_sub && (s.sub6.is_none() || s.ended_sub6) && !s.tap.contains(&true));
+        if shutdown && s.pending.is_none() && sub_done && (!s.auth || s.xd) {
             send_msg(s.exec, ToExec::Shutdown);
             return;
         }

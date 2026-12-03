@@ -94,6 +94,12 @@ fn server(client: ThreadId, exec: ThreadId, n: u8) {
             m @ (ToServer::Subscribe { .. } | ToServer::Disconnect { .. } | ToServer::End | ToServer::Tap { .. }) => {
                 panic!("mutant: unexpected {m:?} (column Old only)")
             }
+            // Experiment 5's executor reports (auth scenarios only, never with a mutant).
+            m @ (ToServer::AuthRequired { .. } | ToServer::ExecDone { .. }) => {
+                panic!("mutant: unexpected {m:?} (column Old only)")
+            }
+            // Experiment 6's second subscriber (`sub-2` cells only, never with a mutant).
+            m @ ToServer::SubEnd { .. } => panic!("mutant: unexpected {m:?} (column Old only)"),
         }
         if shutdown && cb_out == 0 {
             send_msg(exec, ToExec::Shutdown);
@@ -102,12 +108,12 @@ fn server(client: ThreadId, exec: ThreadId, n: u8) {
     }
 }
 
-fn server_n(n: u8) -> fn(ThreadId, Option<ThreadId>, ThreadId) {
+fn server_n(n: u8) -> fn(ThreadId, Option<ThreadId>, ThreadId, bool, env::E6) {
     match n {
-        1 => |c, _, e| server(c, e, 1),
-        2 => |c, _, e| server(c, e, 2),
-        3 => |c, _, e| server(c, e, 3),
-        4 => |c, _, e| server(c, e, 4),
+        1 => |c, _, e, _, _| server(c, e, 1),
+        2 => |c, _, e, _, _| server(c, e, 2),
+        3 => |c, _, e, _, _| server(c, e, 3),
+        4 => |c, _, e, _, _| server(c, e, 4),
         _ => panic!("mutant: unknown number {n}"),
     }
 }
