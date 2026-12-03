@@ -34,8 +34,9 @@ The planned twin test, once the TraceForge side is added, compares the plain and
 - `java/`: `bench.assert_race.AssertRace` (variants as the single argument: none, `invisible`, `main`). Needs JMC with
   `--assertions-as-err` (JMC 727e19d1 or later). Run:
   `scripts/jmc-run.sh assert-race 'bench.assert_race.AssertRace' must 0 1 x.jsonl 100 --assertions-as-err`.
-- `rust/`: not included yet. The TraceForge side is deferred until the pinned TraceForge has `--assertions-as-err`;
-  until then this fixture is Java only.
+- `rust/`: `tf_assert_race` (variants as the single argument: none, `invisible`, `main`). Needs TraceForge with
+  `--assertions-as-err` (9296694 or later). Run, in `rust/`:
+  `cargo build --release && target/release/tf_assert_race export impl --assertions-as-err --out x.jsonl -- [VARIANT]`.
 
 ## 4. Results (JMC 727e19d1, must, `--assertions-as-err`)
 
@@ -44,3 +45,14 @@ The planned twin test, once the TraceForge side is added, compares the plain and
 | plain | 1 | `complete` | 2: all `done`; `r` = `err` with word `?Msg(2) ?Msg(1)` |
 | `invisible` | 1 | `complete` | 2: `o` receives `Msg(1)` or `Msg(2)`, all `done` |
 | `main` | 1 | `aborted` | 1 (`first message was not from s1` in iteration 1) |
+
+## 5. Results (TraceForge 9296694, `export impl --assertions-as-err`)
+
+| variant | exit | header `enumeration` | summaries |
+|---|---|---|---|
+| plain | 1 | `complete` | 2: all `done`; `r` = `err` with word `?Msg(2) ?Msg(1)` |
+| `invisible` | 1 | `complete` | 2: `o` receives `Msg(1)` or `Msg(2)`, all `done` |
+| `main` | 2 | (no file) | none: `export refused: the program raised 1 assertion failure(s)` |
+
+Both tools give the same decoded summaries for the plain and `invisible` variants, with assertion count 1. For `main`,
+TraceForge refuses the export where JMC writes an `aborted` header; the variant is not compared across tools (section 2).
