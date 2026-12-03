@@ -259,14 +259,15 @@ Conformance tests and their expected verdicts (`conf-join --merge --decide SPEC 
 | spec | impl | expected |
 |---|---|---|
 | `spec,…,sub-2` | `implf,…,sub-2` | violation: every uncovered word classified `s668-r` (a parked stream gets `TaskItem(Canceled)` and its close without `Status{r,t1,Canceled,true}`; `scripts/classify6.py`) |
-| `spec,…,sub-2,union` | `implf,…,sub-2,fix668` | conforms |
+| `spec,…,sub-2,union` | `implf,…,sub-2,fix668` | conforms (not run: the union export exceeds 400 M executions) |
 | `spec,…,sub-2` | the a2a-java export of the same ARGS (`impl,…`) | conforms (Java routes the cancel through the task's queue and bus) |
 
 The R6-1 slices of the spec export (distinct words per role):
-- core: 30 240 server / 3 client / 1 sub / 1 sub6;
-- the fixed path: 1 440 / 1 / 1 / 1.
+- core: 30 240 server / 3 client / 1 sub / 1 sub6 (measured on the core spec export);
+- the fixed path: 1 440 / 1 / 1 / 1 (the design's prediction; not measured on the spec, whose union export exceeds
+  400 M executions).
 
-The `fix668` implf export alone gives 1 440 / 1 / 1 / 1, all done.
+The `fix668` implf export alone gives 1 440 / 1 / 1 / 1, all done (`scripts/slice6.py EXPORT fixed`).
 
 ### Experiment 6: classification (`scripts/classify6.py`)
 
