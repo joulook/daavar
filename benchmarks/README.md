@@ -16,3 +16,5 @@ exports with `scripts/witness-join.sh` (see `scripts/README.md`). `_tools/README
 benchmark README.
 
 `a2a-task` and `mcp-cancel` are the two agent-protocol case studies (A2A task lifecycle, MCP stdio cancellation).
+`assert-race` is a test fixture for `--assertions-as-err` (a failed assertion in a process summarised as `err`), not a
+benchmark.
