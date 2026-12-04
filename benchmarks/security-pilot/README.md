@@ -33,6 +33,7 @@ row says otherwise; each row README lists which of its cells were and which were
 | [`p3/AT-02/`](p3/AT-02/README.md) | AT-02: at quiescence, if the task's terminal state is committed, no subscription stream of the task is open (A2A 1.0.0 3.1.6, "The stream MUST terminate when the task reaches a terminal state") | a2a-java `3f321f1c` (fix: PR #1371, `32e658d4`), a2a-rs `7b6de5d` | JMC `20a59d2f` (must, p2p), TraceForge `9296694` (fifo, conf-join) | the a2a-java port leaves a stream open (21 of 74 executions, one event), the window of a2a-java #1370; the #1371 lock satisfies it (0 of 204); a2a-rs satisfies it (0 of 8,103,230 in its largest replayed cell) and its probe, which reads before it registers, does not (120 of 1,197) |
 | [`p3/AT-10/`](p3/AT-10/README.md) | AT-10, A2A cancel form: no task event is written to the client (a stream item or a webhook POST) after its CancelTask is acknowledged (our contract; no MUST of A2A 1.0.0 states it) | a2a-rs `7b6de5d`, a2a-java `369ee867` | TraceForge `9296694` (fifo, causal, conf-join; both ports) | both SDKs write to the push channel after the acknowledgement (a2a-rs 300 of 93,366 executions, a2a-java 252,334 of 1,956,628) and protect the stream if CANCELED itself is exempt; the a2a-rs admission gate removes late admissions (0 of 2,991,699) but not a push admitted just before (4,536 of 3,322,449); a2a-java fix (a) removes the late artifact at the hand-off (0 of 298,802); native tests: a2a-rs 20 of 20 trials per run on the pin and 0 with the gate, a2a-java 15 of 15 on the pin and 0 of 15 with (a) |
 | [`p3/AT-05/`](p3/AT-05/README.md) | AT-05, java-sdk form: once `closeGracefully` has completed, no line of an in-flight request is written to stdout (our contract, from the SDK's Javadoc; no MCP MUST states it) | java-sdk `779893c0` | JMC `20a59d2f` (must, p2p), TraceForge `9296694` (conf-join) | **not independently replayed:** the port violates it (14,892 of 906,439 executions, partial); the unbounded fix satisfies it but breaks an SDK test; the bounded fix (500 ms) passes the SDK suite, and the native test fails 5 of 5 trials per run on the pin and 0 of 5 with it; its model cells are still running |
+| [`p3/AT-01/`](p3/AT-01/README.md) | AT-01, java-sdk form: every line on stdout is one whole message (MCP 2026-07-28 stdio.mdx:18-19) | java-sdk `779893c0` (fix: AT-05's bounded patch); a2a-java `369ee867`, a2a-rs `7b6de5d` (SSE writers, code reading only) | JMC `20a59d2f` (must, p2p), TraceForge `9296694` (conf-join) | the port tears a line (first uncovered word at execution 51); natively the pin tears 15 of 15 lines, the bounded fix 0 of 15 at a 700 ms client pause and 15 of 15 at 1000 ms (the residual past the bound); the A2A SSE writers have no such mechanism |
 
 The smallest cell of each campaign row:
 
@@ -56,6 +57,9 @@ port-rust/target/release/tf_p3_at10 count impl --model causal --assertions-as-er
 # AT-05 (from the daavar root; JMCDIR = a built JMC with cp.txt)
 benchmarks/security-pilot/p3/AT-05/run-java.sh build
 benchmarks/security-pilot/p3/AT-05/run-java.sh count spec,assert,k2,p0 <dir>
+# AT-01 (from the daavar root; JMCDIR = a built JMC with cp.txt)
+benchmarks/security-pilot/p3/AT-01/run-java.sh build
+benchmarks/security-pilot/p3/AT-01/run-java.sh export spec,plain,k2,p0,nc,nd <dir>
 ```
 
 ## Adversary and monitor
