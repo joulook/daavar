@@ -1,0 +1,57 @@
+kind	args	execs	blocked	assert_fail	uncovered	verdict	wall_ms	exit
+export-spec	spec,obs,seq						13	0
+export-rs	fixed,obs,seq						7	0
+join-rs	fixed,obs,seq				0	conforms	17	0
+export-rs	toctou,obs,seq						8	0
+join-rs	toctou,obs,seq				0	conforms	16	0
+export-rs	race,obs,seq						8	0
+join-rs	race,obs,seq				0	conforms	16	0
+export-rs	nocheck,obs,seq						8	0
+join-rs	nocheck,obs,seq				0	conforms	14	0
+monitor-rs	spec,obs,seq,mon	34	39	39			18	1
+monitor-rs	fixed,obs,seq,mon	17	0	0			15	0
+monitor-rs	toctou,obs,seq,mon	14	0	0			13	0
+monitor-rs	race,obs,seq,mon	17	0	0			14	0
+monitor-rs	nocheck,obs,seq,mon	7	13	13			14	1
+export-spec	spec,obs,conc						12	0
+export-rs	fixed,obs,conc						7	0
+join-rs	fixed,obs,conc				0	conforms	12	0
+export-rs	toctou,obs,conc						6	0
+join-rs	toctou,obs,conc				0	conforms	12	0
+export-rs	race,obs,conc						6	0
+join-rs	race,obs,conc				0	conforms	12	0
+export-rs	nocheck,obs,conc						8	0
+join-rs	nocheck,obs,conc				0	conforms	13	0
+monitor-rs	spec,obs,conc,mon	34	39	39			17	1
+monitor-rs	fixed,obs,conc,mon	17	0	0			14	0
+monitor-rs	toctou,obs,conc,mon	14	0	0			14	0
+monitor-rs	race,obs,conc,mon	17	0	0			13	0
+monitor-rs	nocheck,obs,conc,mon	7	13	13			14	1
+export-spec	spec,rev,seq						15	0
+export-rs	fixed,rev,seq						8	0
+join-rs	fixed,rev,seq				0	conforms	11	0
+export-rs	toctou,rev,seq						8	0
+join-rs	toctou,rev,seq				0	conforms	12	0
+export-rs	race,rev,seq						9	0
+join-rs	race,rev,seq				0	conforms	12	0
+export-rs	nocheck,rev,seq						9	0
+join-rs	nocheck,rev,seq				0	conforms	12	0
+monitor-rs	spec,rev,seq,mon	90	0	0			20	0
+monitor-rs	fixed,rev,seq,mon	30	0	0			15	0
+monitor-rs	toctou,rev,seq,mon	30	0	0			15	0
+monitor-rs	race,rev,seq,mon	30	0	0			15	0
+monitor-rs	nocheck,rev,seq,mon	30	0	0			14	0
+export-spec	spec,rev,conc						40	0
+export-rs	fixed,rev,conc						12	0
+join-rs	fixed,rev,conc				0	conforms	19	0
+export-rs	toctou,rev,conc						12	0
+join-rs	toctou,rev,conc				0	conforms	18	0
+export-rs	race,rev,conc						13	0
+join-rs	race,rev,conc				0	conforms	19	0
+export-rs	nocheck,rev,conc						14	0
+join-rs	nocheck,rev,conc				0	conforms	19	0
+monitor-rs	spec,rev,conc,mon	191	154	154			39	1
+monitor-rs	fixed,rev,conc,mon	69	0	0			17	0
+monitor-rs	toctou,rev,conc,mon	49	13	13			18	1
+monitor-rs	race,rev,conc,mon	69	0	0			18	0
+monitor-rs	nocheck,rev,conc,mon	25	57	57			20	1

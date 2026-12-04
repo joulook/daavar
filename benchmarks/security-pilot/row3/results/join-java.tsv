@@ -1,0 +1,17 @@
+kind	args	uncovered	verdict	wall_ms	exit
+join-java	fixed,obs,seq	0	conforms	14	0
+join-java	toctou,obs,seq	0	conforms	14	0
+join-java	race,obs,seq	0	conforms	14	0
+join-java	nocheck,obs,seq	0	conforms	14	0
+join-java	fixed,obs,conc	0	conforms	13	0
+join-java	toctou,obs,conc	0	conforms	13	0
+join-java	race,obs,conc	0	conforms	13	0
+join-java	nocheck,obs,conc	0	conforms	14	0
+join-java	fixed,rev,seq	0	conforms	12	0
+join-java	toctou,rev,seq	0	conforms	12	0
+join-java	race,rev,seq	0	conforms	13	0
+join-java	nocheck,rev,seq	0	conforms	11	0
+join-java	fixed,rev,conc	0	conforms	19	0
+join-java	toctou,rev,conc	0	conforms	19	0
+join-java	race,rev,conc	0	conforms	20	0
+join-java	nocheck,rev,conc	0	conforms	20	0

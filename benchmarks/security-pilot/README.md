@@ -1,0 +1,65 @@
+# security-pilot: adversary and monitor cells for catalogued security properties
+
+**Family:** case study (security). The pilot checks three security properties of agent-protocol SDKs (A2A, MCP) with
+Daavar's two tools. Each property comes from a catalogue of published findings: `AB-nn` is finding #nn of A2ABreak
+(Table 2), `AT-nn` a row of AgentThread. For each property a row builds
+
+- a **specification program** from the protocol text (the clause it rests on is quoted in its header),
+- one or more **ports** of the SDK code path (every port step cites its SDK lines), a fixed form of each port, and,
+- around them, an **adversary** process and a **monitor** process (the "cells" of the row).
+
+The ports are checked two ways: a **monitor run** (`count --assertions-as-err`; the monitor asserts the property on
+semantic notes) and a **conformance join** (`conf-join --decide` of the port's export against the specification's).
+
+## Rows
+
+| row | property | SDKs (pins) | tools | verdict |
+|---|---|---|---|---|
+| [`row1/`](row1/README.md) | AB-04 / AT-05: no push notification to a webhook after its configuration is deleted (A2A 1.0.0 3.1.10) | a2a-java `3f321f1c`, a2a-rs `7b6de5d` | JMC `727e19d1` (must, p2p), TraceForge `9296694` (fifo, conf-join) | both ports violate (Java 1,010 of 13,226 executions, Rust 738 of 4,838, one event, commit reading); the per-task lock fix satisfies it in every cell |
+| [`row2/`](row2/README.md) | AT-10, session form: no write on a session after its DELETE is acknowledged (202) | rmcp (modelcontextprotocol/rust-sdk) `2d777864` | TraceForge `9296694` (fifo, causal, conf-join) | the port violates (141 of 1,273 executions in `k2`) and does not conform; the patched port satisfies it and conforms; the native rmcp test fails on the pin and passes with the patch |
+| [`row3/`](row3/README.md) | AB-03, P6: every context message applied to a context comes from its owner or a granted principal | a2a-rs `7b6de5d`, a2a-java `369ee867` | TraceForge `9296694`, JMC `727e19d1` (must, P2P) | the specification itself violates P6 (39 of 73); both SDK forms violate it sequentially (13 of 20) while conforming to the specification; check-then-apply violates it under concurrency (13 of 62); check-in-apply satisfies it |
+
+Every row's results were independently replayed with the same counts; the row READMEs say which cells.
+
+## Adversary and monitor
+
+Neither tool has a built-in adversary API (`traceforge::adv`, `org.mpi_sws.jmc.api.mp.adv`), so the rows carry a
+user-space cut of it:
+
+- **Adversary process:** a principal, a knowledge set K (seeded with K0, extended by `learn`), a set of actions
+  (capabilities such as `revoke`, `delay`, `observe`, `inject`), and a step bound `K_steps`: at most `K_steps` times it
+  chooses (nondeterministically) to stop or to perform one enabled action. Actions that call the server always wait
+  for their reply.
+- **Semantic notes:** the server roles send invisible notes (Revoke, Effect, Fin, access-list changes) from inside the
+  step that performs the change or the effect, before the first send that exposes it (the soundness rule).
+- **Monitor:** a plain process that receives the notes under causal delivery and asserts the property. Where the
+  model has no causal delivery and there is more than one notifier, the notifiers keep user-space vector clocks; a
+  single notifier needs none. In the *visible verdict* option the monitor is a visible role that sends `Verdict(ok)`
+  to itself at the end, so the property appears in the exported words.
+
+## How to run
+
+Each row's README has its commands. TraceForge rows build with `cargo build --release --offline -j 2` and need
+TraceForge's `conf-join` (`cd traceforge && cargo build --release --offline -j 2 -p traceforge --bin conf-join`);
+JMC rows need JMC's classpath file `jmc/cp.txt`. The smallest cell of each row:
+
+```
+# row 1, Java side (from the daavar root)
+benchmarks/security-pilot/row1/run-java.sh build
+benchmarks/security-pilot/row1/run-java.sh count spec,assert,1,commit,2 <dir>
+# row 1, Rust side (from benchmarks/security-pilot/row1/port-rust)
+../run-rust.sh build
+../run-rust.sh count spec spec,assert,1,commit,2 <dir>
+# row 2 (from benchmarks/security-pilot/row2, after building port-rust and conf-join)
+./run.sh k2
+# row 3 (from benchmarks/security-pilot/row3/rust, after cargo build)
+target/release/tf_sec_row3 count impl --assertions-as-err -- nocheck,obs,seq,mon
+```
+
+## Reading the counts
+
+Model counts are execution counts of a bounded model (K_steps, events, channel bounds as stated per row), not shares
+of SDK orderings. A row's "violating / total executions" says that the property fails in some interleaving and how
+many of the model's executions show it; it is not a frequency of the failure in a running SDK. Where a monitor's
+delivery orders are explored, the counts include them. Native frequencies are reported only where a native test was
+run (row 2), and they are labelled as such.

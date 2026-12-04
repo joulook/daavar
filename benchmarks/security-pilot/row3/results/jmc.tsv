@@ -1,0 +1,33 @@
+kind	args	iterations	blocked	assert_fail	wall_ms	exit
+export-java	fixed,obs,seq	17	0		780	0
+monitor-java	fixed,obs,seq,mon	17	0	0	789	0
+export-java	toctou,obs,seq	14	0		748	0
+monitor-java	toctou,obs,seq,mon	14	0	0	713	0
+export-java	race,obs,seq	17	0		762	0
+monitor-java	race,obs,seq,mon	17	0	0	811	0
+export-java	nocheck,obs,seq	20	0		824	0
+monitor-java	nocheck,obs,seq,mon	20	0	13	833	1
+export-java	fixed,obs,conc	17	0		720	0
+monitor-java	fixed,obs,conc,mon	17	0	0	764	0
+export-java	toctou,obs,conc	14	0		719	0
+monitor-java	toctou,obs,conc,mon	14	0	0	718	0
+export-java	race,obs,conc	17	0		798	0
+monitor-java	race,obs,conc,mon	17	0	0	808	0
+export-java	nocheck,obs,conc	20	0		831	0
+monitor-java	nocheck,obs,conc,mon	20	0	13	771	1
+export-java	fixed,rev,seq	30	0		955	0
+monitor-java	fixed,rev,seq,mon	30	0	0	1009	0
+export-java	toctou,rev,seq	30	0		846	0
+monitor-java	toctou,rev,seq,mon	30	0	0	922	0
+export-java	race,rev,seq	30	0		878	0
+monitor-java	race,rev,seq,mon	30	0	0	982	0
+export-java	nocheck,rev,seq	30	0		943	0
+monitor-java	nocheck,rev,seq,mon	30	0	0	927	0
+export-java	fixed,rev,conc	69	0		1246	0
+monitor-java	fixed,rev,conc,mon	69	0	0	1200	0
+export-java	toctou,rev,conc	62	0		1041	0
+monitor-java	toctou,rev,conc,mon	62	0	13	1214	1
+export-java	race,rev,conc	69	0		1168	0
+monitor-java	race,rev,conc,mon	69	0	0	1190	0
+export-java	nocheck,rev,conc	82	0		1379	0
+monitor-java	nocheck,rev,conc,mon	82	0	57	1232	1
