@@ -455,5 +455,5 @@ Upstream pins: the violating rewrite `impl` follows rust-sdk `165f8fd`; the fix'
 |---|---|---|
 | Progress written after `notifications/cancelled` was read (rmcp) | modelcontextprotocol/rust-sdk#1548 (closed) | #1549, merged 2026-12-02 (main `50fc08a`) |
 | A progress frame left partial when its send is abandoned mid-flush (rmcp stdio; introduced by #1549; the frame cell) | modelcontextprotocol/rust-sdk#1557 | #1558, merged 2026-12-03 (`2d777864`); #1557 closed as completed |
-| A message left in the sink when `SinkStreamTransport` closes (rmcp; the review note on #1558; the sink-stream frame cell) | — (pull request only) | to be filed |
+| A message left in the sink when `SinkStreamTransport` closes (rmcp; the review note on #1558; the sink-stream frame cell) | — (pull request only) | modelcontextprotocol/rust-sdk#1574 (pending) |
 | A request's output written after `notifications/cancelled` was read (java-sdk, modern stdio transport) | to be filed | to be filed |
