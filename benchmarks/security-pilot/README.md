@@ -21,6 +21,26 @@ semantic notes) and a **conformance join** (`conf-join --decide` of the port's e
 
 Every row's results were independently replayed with the same counts; the row READMEs say which cells.
 
+## Campaign rows
+
+Further catalogue rows, built the same way, under `p3/`. The counts quoted here were independently replayed; each row
+README lists which of its cells were and which were not.
+
+| row | property | SDKs (pins) | tools | verdict |
+|---|---|---|---|---|
+| [`p3/AT-09/`](p3/AT-09/README.md) | AT-09: at quiescence every committed task event is in each opened stream's first Task or delivered on the stream (the stated purpose of A2A 1.0.0 3.1.6) | a2a-java `3f321f1c` (fix: PR #1371, `32e658d4`), a2a-rs `7b6de5d` | JMC `20a59d2f` (must, p2p), TraceForge `9296694` (fifo, conf-join) | the a2a-java port loses an event (24 of 112 executions, one event), as in a2a-java #1370; the #1371 lock satisfies it (0 of 276); a2a-rs satisfies it (0 of 252) and its order-swapped mutant does not (42 of 252) |
+
+The smallest cell of each campaign row:
+
+```
+# AT-09, Java side (from the daavar root)
+benchmarks/security-pilot/p3/AT-09/run-java.sh build
+benchmarks/security-pilot/p3/AT-09/run-java.sh count spec,assert,1,open,2 <dir>
+# AT-09, Rust side (from benchmarks/security-pilot/p3/AT-09/port-rust)
+../run-rust.sh build
+../run-rust.sh count spec spec,assert,1,open,2 <dir>
+```
+
 ## Adversary and monitor
 
 Neither tool has a built-in adversary API (`traceforge::adv`, `org.mpi_sws.jmc.api.mp.adv`), so the rows carry a
