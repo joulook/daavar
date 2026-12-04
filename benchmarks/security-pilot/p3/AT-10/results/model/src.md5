@@ -1,0 +1,9 @@
+4cb0b67629c735789766c271bdc2ba9e  port-rust/src/main.rs
+23fecc1b3535d27d93fe9ca9986452c7  port-rust/src/msgs.rs
+00b9afefa128c8eed7ec94c5b3e14b95  port-rust/src/port_java.rs
+36ba11faac6e07b9d89480c460fef319  port-rust/src/port_rs.rs
+c92d86b0568da80eed8fd503677f6eff  spec/spec.rs
+92b574a0a73d8f6ff7f46800e320d288  adversary/client.rs
+fbd898b820f29b929eb4fb304a748e45  monitor/monitor.rs
+5a8aa7f607dac21e6626362fdf4e01b1  run.sh
+3713753744728f076e0d246309759582  port-rust/target/release/tf_p3_at10

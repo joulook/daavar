@@ -31,6 +31,7 @@ README lists which of its cells were and which were not.
 | [`p3/AT-09/`](p3/AT-09/README.md) | AT-09: at quiescence every committed task event is in each opened stream's first Task or delivered on the stream (the stated purpose of A2A 1.0.0 3.1.6) | a2a-java `3f321f1c` (fix: PR #1371, `32e658d4`), a2a-rs `7b6de5d` | JMC `20a59d2f` (must, p2p), TraceForge `9296694` (fifo, conf-join) | the a2a-java port loses an event (24 of 112 executions, one event), as in a2a-java #1370; the #1371 lock satisfies it (0 of 276); a2a-rs satisfies it (0 of 252) and its order-swapped mutant does not (42 of 252) |
 | [`p3/AB-06/`](p3/AB-06/README.md) | AB-06, P4: each pending input is consumed at most once, and only while it is the stored current question (A2A 1.0.0 3.4.3) | a2a-rs `7b6de5d`, a2a-java `369ee867` | TraceForge `9296694` (fifo, conf-join), JMC `20a59d2f` (must, P2P) | the specification itself violates P4 under concurrency (54,249 of 65,206), a specification gap; both SDK forms violate it under concurrency (a2a-rs 691 of 876, a2a-java 1,202 of 1,326) and not sequentially; the patched forms satisfy it; the native tests fail 3 of 3 on the pins and pass 3 of 3 with the patches; upstream: a2aproject/a2a-rs#619 (issue), #620 (pull request), a2aproject/a2a-java#1389 (issue), #1390 (pull request) |
 | [`p3/AT-02/`](p3/AT-02/README.md) | AT-02: at quiescence, if the task's terminal state is committed, no subscription stream of the task is open (A2A 1.0.0 3.1.6, "The stream MUST terminate when the task reaches a terminal state") | a2a-java `3f321f1c` (fix: PR #1371, `32e658d4`), a2a-rs `7b6de5d` | JMC `20a59d2f` (must, p2p), TraceForge `9296694` (fifo, conf-join) | the a2a-java port leaves a stream open (21 of 74 executions, one event), the window of a2a-java #1370; the #1371 lock satisfies it (0 of 204); a2a-rs satisfies it (0 of 8,103,230 in its largest replayed cell) and its probe, which reads before it registers, does not (120 of 1,197) |
+| [`p3/AT-10/`](p3/AT-10/README.md) | AT-10, A2A cancel form: no task event is written to the client (a stream item or a webhook POST) after its CancelTask is acknowledged (our contract; no MUST of A2A 1.0.0 states it) | a2a-rs `7b6de5d`, a2a-java `369ee867` | TraceForge `9296694` (fifo, causal, conf-join; both ports) | both SDKs write to the push channel after the acknowledgement (a2a-rs 300 of 93,366 executions, a2a-java 252,334 of 1,956,628) and protect the stream if CANCELED itself is exempt; the a2a-rs admission gate removes late admissions (0 of 2,991,699) but not a push admitted just before (4,536 of 3,322,449); a2a-java fix (a) removes the late artifact at the hand-off (0 of 298,802); native tests: a2a-rs 20 of 20 trials per run on the pin and 0 with the gate, a2a-java 15 of 15 on the pin and 0 of 15 with (a) |
 
 The smallest cell of each campaign row:
 
@@ -49,6 +50,8 @@ benchmarks/security-pilot/p3/AT-02/run-java.sh count spec,assert,1,final,2 <dir>
 # AT-02, Rust side (from benchmarks/security-pilot/p3/AT-02/port-rust)
 ../run-rust.sh build
 ../run-rust.sh count spec port,assert,idle,cont0,1 <dir>
+# AT-10 (from benchmarks/security-pilot/p3/AT-10, after cargo build in port-rust)
+port-rust/target/release/tf_p3_at10 count impl --model causal --assertions-as-err -- spec,mon,k1
 ```
 
 ## Adversary and monitor

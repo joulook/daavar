@@ -1,0 +1,765 @@
+22:38:30.534 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor started
+22:38:30.534 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop started
+22:38:30.543 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:30.544 [main] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor already started
+22:38:30.545 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:30.553 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- onMessageSend - task: null; context null
+22:38:30.569 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue taskId: a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.570 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, current map size: 0
+22:38:30.572 [main] DEBUG o.a.sdk.server.events.EventQueue -- Created MainQueue for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc with 1 onClose callbacks, TaskStateProvider: true, MainEventBus configured
+22:38:30.573 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Created new MainQueue 1457226878 for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, returning ChildQueue 121678773 (map size: 1)
+22:38:30.574 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Client requested returnImmediately=true, using blocking=false for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.575 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Final blocking decision: false for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.576 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 121678773
+22:38:30.577 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registering agent execution for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, runningAgents.size() before: 0
+22:38:30.578 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT START ===
+22:38:30.578 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 9
+22:38:30.579 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:30.579 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:30.580 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:30.580 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:30.581 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:30.582 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registered agent for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, runningAgents.size() after: 1
+22:38:30.582 [pool-2-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution starting for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.590 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 121678773 (error=null, agentCompleted=false)
+22:38:30.591 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Signalling that queue polling started org.a2aproject.sdk.server.events.EventQueue$MainQueue@56db847e
+22:38:30.585 [pool-2-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@56db847e
+22:38:30.604 [pool-2-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc to MainEventBus (queue size: 1)
+22:38:30.604 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:30.606 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: TaskStatusUpdateEvent
+22:38:30.608 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: TaskStatusUpdateEvent (final: false, replicated: false)
+22:38:30.611 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.611 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.613 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:30.614 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:30.615 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@740abb5 TaskStatusUpdateEvent[taskId=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, metadata=null]
+22:38:30.615 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@740abb5
+22:38:30.616 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=121678773)
+22:38:30.617 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:30.618 [pool-2-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=false, isFinal=false, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:30.618 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.619 [pool-2-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (non-blocking)
+22:38:30.620 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.621 [pool-2-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:30.621 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:30.622 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, state=TASK_STATE_WORKING
+22:38:30.622 [pool-2-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- Task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: Continuing background consumption (reason: non-blocking)
+22:38:30.623 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:30.624 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: interruptedOrNonBlocking=true (blocking=false, eventType=null)
+22:38:30.624 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 121678773 (error=null, agentCompleted=false)
+22:38:30.625 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Non-blocking call in finally - closing ChildQueue IMMEDIATELY for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc to free EventConsumer
+22:38:30.626 [main] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@740abb5 (immediate=true)
+22:38:30.626 [main] DEBUG o.a.sdk.server.events.EventQueue -- Cleared 0 events from ChildQueue for immediate close: org.a2aproject.sdk.server.events.EventQueue$ChildQueue@740abb5
+22:38:30.627 [main] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc has no children, but task is not finalized - keeping queue open for potential resubscriptions
+22:38:30.627 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Removed agent for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc from runningAgents in finally block, size after: 0
+22:38:30.627 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Starting cleanup for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc (streaming=false)
+22:38:30.628 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP START ===
+22:38:30.628 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 13
+22:38:30.628 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:30.629 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:30.629 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:30.629 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:30.630 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:30.630 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Cleanup will wait for both agent and consumption to complete for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.632 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Returning: Task[id=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], artifacts=[], history=[Message[role=ROLE_USER, parts=[TextPart[text=work, metadata=null, mediaType=null]], messageId=m-at10, contextId=null, taskId=null, referenceTaskIds=null, metadata=null, extensions=null]], metadata=null]
+22:38:30.646 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, current map size: 1
+22:38:30.647 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Tapped existing MainQueue 1457226878 -> ChildQueue 577734751 for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.647 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 577734751
+22:38:30.647 [main] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 577734751 now awaiting final event
+22:38:30.648 [main] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@56db847e
+22:38:30.648 [main] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc to MainEventBus (queue size: 1)
+22:38:30.648 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:30.649 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: TaskStatusUpdateEvent
+22:38:30.650 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 577734751 (error=null, agentCompleted=false)
+22:38:30.650 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: TaskStatusUpdateEvent (final: true, replicated: false)
+22:38:30.651 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:30.652 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.652 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.653 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:30.654 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:30.655 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@226f885f TaskStatusUpdateEvent[taskId=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, metadata=null]
+22:38:30.655 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@226f885f
+22:38:30.655 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=577734751)
+22:38:30.656 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 577734751 received awaited final event
+22:38:30.656 [pool-2-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=true, isFinal=true, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:30.657 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:30.657 [pool-2-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (blocking, isFinal=true)
+22:38:30.658 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.658 [pool-2-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Blocking call for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: final event, returning with background consumption
+22:38:30.659 [pool-2-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:30.659 [pool-2-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: Continuing background consumption (reason: blocking)
+22:38:30.659 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, state=TASK_STATE_CANCELED
+22:38:30.659 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.660 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:30.661 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:30.660 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Final or interrupted event detected, closing queue and breaking loop for queue 577734751
+22:38:30.661 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@226f885f (immediate=false)
+22:38:30.662 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc has no children and task is finalized - closing queue
+22:38:30.662 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Invoking 1 onClose callbacks for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc BEFORE closing
+22:38:30.662 [pool-2-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Queue close callback invoked for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.663 [pool-2-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc is finalized, removing queue from map
+22:38:30.663 [pool-2-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Removed closed queue for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc from QueueManager (map size: 0)
+22:38:30.663 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$MainQueue@56db847e (immediate=false)
+22:38:30.663 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Queue closed, breaking loop for queue 577734751
+22:38:30.664 [pool-2-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskArtifactUpdateEvent[taskId=a08ab191-8e4f-4ce0-ab26-2baf2b6672fc, artifact=Artifact[artifactId=9226111e-e8f5-43ed-9bb1-88b1ae7c94d3, name=null, description=null, parts=[TextPart[text=late, metadata=null, mediaType=null]], metadata=null, extensions=null], contextId=e7c4849f-9da5-4154-8f78-26afb1233e8c, append=null, lastChunk=null, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@56db847e
+22:38:30.665 [pool-2-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc to MainEventBus (queue size: 1)
+22:38:30.665 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:30.666 [pool-2-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution completed for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.666 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: TaskArtifactUpdateEvent
+22:38:30.666 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT COMPLETE END ===
+22:38:30.667 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc: TaskArtifactUpdateEvent (final: true, replicated: false)
+22:38:30.667 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 14
+22:38:30.667 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:30.668 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:30.668 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskArtifactUpdateEvent to 0 children for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.668 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.668 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:30.669 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Distributing event TaskArtifactUpdateEvent to 0 children
+22:38:30.670 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:30.670 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[a08ab191-8e4f-4ce0-ab26-2baf2b6672fc]: Completed distribution of TaskArtifactUpdateEvent to 0 children
+22:38:30.671 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:30.671 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskArtifactUpdateEvent to 0 children for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.671 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:30.672 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.672 [pool-2-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent done callback invoked (hasError=false, queue=121678773)
+22:38:30.673 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:30.673 [pool-2-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent completed successfully, set agentCompleted=true, will close queue after draining
+22:38:30.673 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 1)...
+22:38:30.674 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:30.674 [pool-2-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent and consumption both completed successfully for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.675 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:30.675 [pool-2-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Non-streaming call, closing ChildQueue for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc (immediate=false, notifyParent=true)
+22:38:30.675 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:30.676 [pool-2-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue cleanup completed for task a08ab191-8e4f-4ce0-ab26-2baf2b6672fc
+22:38:30.677 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP END ===
+22:38:30.677 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 14
+22:38:30.678 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:30.678 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:30.679 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:30.679 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:30.680 [pool-2-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:30.814 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: calling tube.complete() for queue 577734751
+22:38:30.815 [pool-2-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: tube.complete() returned for queue 577734751
+22:38:31.126 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer poll timeout (null item), agentCompleted=true, queue.size()=0, awaitingFinalEvent=false, timeoutCount=0, awaitingTimeoutCount=0
+22:38:31.126 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- Agent completed but grace period active (1/3 timeouts), continuing to poll (queue=121678773)
+22:38:31.127 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 121678773 (error=null, agentCompleted=true)
+22:38:31.127 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue is closed (immediate), sending termination message. org.a2aproject.sdk.server.events.EventQueue$ChildQueue@740abb5 (queueSize=0)
+22:38:31.128 [pool-2-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: completed=true, skipping tube.complete() for queue 121678773
+AT10 pushes=3 lateNonCanceled=1 lateCanceled=0 storedState=TASK_STATE_CANCELED storedArtifacts=1 kinds=[Status(TASK_STATE_WORKING), Status(TASK_STATE_CANCELED), Artifact@late]
+22:38:31.189 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopping...
+22:38:31.189 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor interrupted, shutting down
+22:38:31.190 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop ended
+22:38:31.190 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor thread stopped in 1ms
+22:38:31.191 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopped
+22:38:31.214 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor started
+22:38:31.214 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop started
+22:38:31.215 [main] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor already started
+22:38:31.215 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.216 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- onMessageSend - task: null; context null
+22:38:31.216 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.216 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue taskId: d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.217 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task d7ac46a6-2295-40cd-b403-8dee76115117, current map size: 0
+22:38:31.218 [main] DEBUG o.a.sdk.server.events.EventQueue -- Created MainQueue for task d7ac46a6-2295-40cd-b403-8dee76115117 with 1 onClose callbacks, TaskStateProvider: true, MainEventBus configured
+22:38:31.218 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Created new MainQueue 537265886 for task d7ac46a6-2295-40cd-b403-8dee76115117, returning ChildQueue 1963974958 (map size: 1)
+22:38:31.219 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Client requested returnImmediately=true, using blocking=false for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.219 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Final blocking decision: false for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.219 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 1963974958
+22:38:31.220 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registering agent execution for task d7ac46a6-2295-40cd-b403-8dee76115117, runningAgents.size() before: 0
+22:38:31.220 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT START ===
+22:38:31.221 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 14
+22:38:31.221 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.221 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.222 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.223 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.223 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.224 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registered agent for task d7ac46a6-2295-40cd-b403-8dee76115117, runningAgents.size() after: 1
+22:38:31.224 [pool-3-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution starting for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.225 [pool-3-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=d7ac46a6-2295-40cd-b403-8dee76115117, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@200606de
+22:38:31.225 [pool-3-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task d7ac46a6-2295-40cd-b403-8dee76115117 to MainEventBus (queue size: 1)
+22:38:31.225 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1963974958 (error=null, agentCompleted=false)
+22:38:31.225 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.226 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Signalling that queue polling started org.a2aproject.sdk.server.events.EventQueue$MainQueue@200606de
+22:38:31.226 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task d7ac46a6-2295-40cd-b403-8dee76115117: TaskStatusUpdateEvent
+22:38:31.227 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task d7ac46a6-2295-40cd-b403-8dee76115117: TaskStatusUpdateEvent (final: false, replicated: false)
+22:38:31.227 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.227 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.228 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:31.228 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:31.229 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=d7ac46a6-2295-40cd-b403-8dee76115117, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@750fe12e
+22:38:31.229 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@750fe12e TaskStatusUpdateEvent[taskId=d7ac46a6-2295-40cd-b403-8dee76115117, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, metadata=null]
+22:38:31.229 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:31.229 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=1963974958)
+22:38:31.229 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.230 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.230 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.230 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.230 [pool-3-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=false, isFinal=false, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:31.231 [pool-3-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (non-blocking)
+22:38:31.231 [pool-3-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:31.231 [pool-3-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- Task d7ac46a6-2295-40cd-b403-8dee76115117: Continuing background consumption (reason: non-blocking)
+22:38:31.231 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=d7ac46a6-2295-40cd-b403-8dee76115117, state=TASK_STATE_WORKING
+22:38:31.231 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1963974958 (error=null, agentCompleted=false)
+22:38:31.232 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: interruptedOrNonBlocking=true (blocking=false, eventType=null)
+22:38:31.232 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Non-blocking call in finally - closing ChildQueue IMMEDIATELY for task d7ac46a6-2295-40cd-b403-8dee76115117 to free EventConsumer
+22:38:31.233 [main] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@750fe12e (immediate=true)
+22:38:31.233 [main] DEBUG o.a.sdk.server.events.EventQueue -- Cleared 0 events from ChildQueue for immediate close: org.a2aproject.sdk.server.events.EventQueue$ChildQueue@750fe12e
+22:38:31.233 [main] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task d7ac46a6-2295-40cd-b403-8dee76115117 has no children, but task is not finalized - keeping queue open for potential resubscriptions
+22:38:31.234 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Removed agent for task d7ac46a6-2295-40cd-b403-8dee76115117 from runningAgents in finally block, size after: 0
+22:38:31.234 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Starting cleanup for task d7ac46a6-2295-40cd-b403-8dee76115117 (streaming=false)
+22:38:31.235 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP START ===
+22:38:31.235 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 17
+22:38:31.235 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.236 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.236 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.236 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.237 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.237 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Cleanup will wait for both agent and consumption to complete for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.238 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Returning: Task[id=d7ac46a6-2295-40cd-b403-8dee76115117, contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], artifacts=[], history=[Message[role=ROLE_USER, parts=[TextPart[text=work, metadata=null, mediaType=null]], messageId=m-at10, contextId=null, taskId=null, referenceTaskIds=null, metadata=null, extensions=null]], metadata=null]
+22:38:31.238 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task d7ac46a6-2295-40cd-b403-8dee76115117, current map size: 1
+22:38:31.238 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Tapped existing MainQueue 537265886 -> ChildQueue 788048067 for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.239 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 788048067
+22:38:31.239 [main] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 788048067 now awaiting final event
+22:38:31.240 [main] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=d7ac46a6-2295-40cd-b403-8dee76115117, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@200606de
+22:38:31.240 [main] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task d7ac46a6-2295-40cd-b403-8dee76115117 to MainEventBus (queue size: 1)
+22:38:31.240 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.241 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task d7ac46a6-2295-40cd-b403-8dee76115117: TaskStatusUpdateEvent
+22:38:31.241 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task d7ac46a6-2295-40cd-b403-8dee76115117: TaskStatusUpdateEvent (final: true, replicated: false)
+22:38:31.241 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 788048067 (error=null, agentCompleted=false)
+22:38:31.241 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task d7ac46a6-2295-40cd-b403-8dee76115117 is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:31.242 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.242 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.242 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:31.243 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:31.243 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=d7ac46a6-2295-40cd-b403-8dee76115117, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@2ef8a8c3
+22:38:31.243 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@2ef8a8c3 TaskStatusUpdateEvent[taskId=d7ac46a6-2295-40cd-b403-8dee76115117, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, metadata=null]
+22:38:31.244 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 788048067 received awaited final event
+22:38:31.244 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=788048067)
+22:38:31.244 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:31.245 [pool-3-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=true, isFinal=true, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:31.245 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.245 [pool-3-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (blocking, isFinal=true)
+22:38:31.245 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.246 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.246 [pool-3-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Blocking call for task d7ac46a6-2295-40cd-b403-8dee76115117: final event, returning with background consumption
+22:38:31.246 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.246 [pool-3-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:31.247 [pool-3-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Task d7ac46a6-2295-40cd-b403-8dee76115117: Continuing background consumption (reason: blocking)
+22:38:31.247 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=d7ac46a6-2295-40cd-b403-8dee76115117, state=TASK_STATE_CANCELED
+22:38:31.247 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Final or interrupted event detected, closing queue and breaking loop for queue 788048067
+22:38:31.248 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@2ef8a8c3 (immediate=false)
+22:38:31.248 [pool-3-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskArtifactUpdateEvent[taskId=d7ac46a6-2295-40cd-b403-8dee76115117, artifact=Artifact[artifactId=bb62fb39-1380-4c80-9f78-44221b150cb2, name=null, description=null, parts=[TextPart[text=late, metadata=null, mediaType=null]], metadata=null, extensions=null], contextId=c1ed2e37-1a9c-4427-a344-c1efc8c327cd, append=null, lastChunk=null, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@200606de
+22:38:31.248 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task d7ac46a6-2295-40cd-b403-8dee76115117 has no children and task is finalized - closing queue
+22:38:31.249 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.249 [pool-3-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task d7ac46a6-2295-40cd-b403-8dee76115117 to MainEventBus (queue size: 1)
+22:38:31.249 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Invoking 1 onClose callbacks for task d7ac46a6-2295-40cd-b403-8dee76115117 BEFORE closing
+22:38:31.249 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task d7ac46a6-2295-40cd-b403-8dee76115117: TaskArtifactUpdateEvent
+22:38:31.249 [pool-3-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution completed for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.250 [pool-3-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Queue close callback invoked for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.250 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task d7ac46a6-2295-40cd-b403-8dee76115117: TaskArtifactUpdateEvent (final: true, replicated: false)
+22:38:31.250 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT COMPLETE END ===
+22:38:31.250 [pool-3-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Task d7ac46a6-2295-40cd-b403-8dee76115117 is finalized, removing queue from map
+22:38:31.250 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task d7ac46a6-2295-40cd-b403-8dee76115117 is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:31.251 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 18
+22:38:31.251 [pool-3-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Removed closed queue for task d7ac46a6-2295-40cd-b403-8dee76115117 from QueueManager (map size: 0)
+22:38:31.251 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.251 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskArtifactUpdateEvent to 0 children for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.252 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Distributing event TaskArtifactUpdateEvent to 0 children
+22:38:31.252 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[d7ac46a6-2295-40cd-b403-8dee76115117]: Completed distribution of TaskArtifactUpdateEvent to 0 children
+22:38:31.251 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.253 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.252 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$MainQueue@200606de (immediate=false)
+22:38:31.253 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Queue closed, breaking loop for queue 788048067
+22:38:31.253 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskArtifactUpdateEvent to 0 children for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.253 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.254 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.254 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.254 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.255 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 1)...
+22:38:31.255 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.255 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.255 [pool-3-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent done callback invoked (hasError=false, queue=1963974958)
+22:38:31.256 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.256 [pool-3-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent completed successfully, set agentCompleted=true, will close queue after draining
+22:38:31.256 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.256 [pool-3-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent and consumption both completed successfully for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.257 [pool-3-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Non-streaming call, closing ChildQueue for task d7ac46a6-2295-40cd-b403-8dee76115117 (immediate=false, notifyParent=true)
+22:38:31.257 [pool-3-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue cleanup completed for task d7ac46a6-2295-40cd-b403-8dee76115117
+22:38:31.257 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP END ===
+22:38:31.258 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 18
+22:38:31.258 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.258 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.258 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.259 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.259 [pool-3-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.404 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: calling tube.complete() for queue 788048067
+22:38:31.404 [pool-3-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: tube.complete() returned for queue 788048067
+22:38:31.732 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer poll timeout (null item), agentCompleted=true, queue.size()=0, awaitingFinalEvent=false, timeoutCount=0, awaitingTimeoutCount=0
+22:38:31.732 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- Agent completed but grace period active (1/3 timeouts), continuing to poll (queue=1963974958)
+22:38:31.733 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1963974958 (error=null, agentCompleted=true)
+22:38:31.733 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue is closed (immediate), sending termination message. org.a2aproject.sdk.server.events.EventQueue$ChildQueue@750fe12e (queueSize=0)
+22:38:31.733 [pool-3-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: completed=true, skipping tube.complete() for queue 1963974958
+AT10 pushes=3 lateNonCanceled=1 lateCanceled=0 storedState=TASK_STATE_CANCELED storedArtifacts=1 kinds=[Status(TASK_STATE_WORKING), Status(TASK_STATE_CANCELED), Artifact@late]
+22:38:31.753 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopping...
+22:38:31.754 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor interrupted, shutting down
+22:38:31.754 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop ended
+22:38:31.754 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor thread stopped in 1ms
+22:38:31.754 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopped
+22:38:31.762 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor started
+22:38:31.762 [main] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor already started
+22:38:31.762 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop started
+22:38:31.763 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- onMessageSend - task: null; context null
+22:38:31.763 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.763 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.763 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue taskId: adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.764 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task adfe94a0-9be9-42a0-b4ec-65090398dcd4, current map size: 0
+22:38:31.764 [main] DEBUG o.a.sdk.server.events.EventQueue -- Created MainQueue for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 with 1 onClose callbacks, TaskStateProvider: true, MainEventBus configured
+22:38:31.764 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Created new MainQueue 1967432164 for task adfe94a0-9be9-42a0-b4ec-65090398dcd4, returning ChildQueue 1893772493 (map size: 1)
+22:38:31.764 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Client requested returnImmediately=true, using blocking=false for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.765 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Final blocking decision: false for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.765 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 1893772493
+22:38:31.765 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registering agent execution for task adfe94a0-9be9-42a0-b4ec-65090398dcd4, runningAgents.size() before: 0
+22:38:31.765 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT START ===
+22:38:31.766 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 18
+22:38:31.766 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.766 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.766 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.767 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.767 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.767 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registered agent for task adfe94a0-9be9-42a0-b4ec-65090398dcd4, runningAgents.size() after: 1
+22:38:31.767 [pool-4-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution starting for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.768 [pool-4-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=adfe94a0-9be9-42a0-b4ec-65090398dcd4, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@7544a1e4
+22:38:31.768 [pool-4-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 to MainEventBus (queue size: 1)
+22:38:31.768 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.768 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4: TaskStatusUpdateEvent
+22:38:31.768 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1893772493 (error=null, agentCompleted=false)
+22:38:31.769 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task adfe94a0-9be9-42a0-b4ec-65090398dcd4: TaskStatusUpdateEvent (final: false, replicated: false)
+22:38:31.769 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Signalling that queue polling started org.a2aproject.sdk.server.events.EventQueue$MainQueue@7544a1e4
+22:38:31.769 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.769 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=adfe94a0-9be9-42a0-b4ec-65090398dcd4, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@70e0accd
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.770 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@70e0accd TaskStatusUpdateEvent[taskId=adfe94a0-9be9-42a0-b4ec-65090398dcd4, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, metadata=null]
+22:38:31.770 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.771 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=1893772493)
+22:38:31.771 [pool-4-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=false, isFinal=false, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:31.771 [pool-4-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (non-blocking)
+22:38:31.771 [pool-4-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:31.771 [pool-4-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- Task adfe94a0-9be9-42a0-b4ec-65090398dcd4: Continuing background consumption (reason: non-blocking)
+22:38:31.771 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=adfe94a0-9be9-42a0-b4ec-65090398dcd4, state=TASK_STATE_WORKING
+22:38:31.771 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1893772493 (error=null, agentCompleted=false)
+22:38:31.772 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: interruptedOrNonBlocking=true (blocking=false, eventType=null)
+22:38:31.772 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Non-blocking call in finally - closing ChildQueue IMMEDIATELY for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 to free EventConsumer
+22:38:31.772 [main] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@70e0accd (immediate=true)
+22:38:31.772 [main] DEBUG o.a.sdk.server.events.EventQueue -- Cleared 0 events from ChildQueue for immediate close: org.a2aproject.sdk.server.events.EventQueue$ChildQueue@70e0accd
+22:38:31.773 [main] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 has no children, but task is not finalized - keeping queue open for potential resubscriptions
+22:38:31.773 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Removed agent for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 from runningAgents in finally block, size after: 0
+22:38:31.773 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Starting cleanup for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 (streaming=false)
+22:38:31.773 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP START ===
+22:38:31.774 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 21
+22:38:31.774 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.774 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.775 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.775 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.775 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.775 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Cleanup will wait for both agent and consumption to complete for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.776 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Returning: Task[id=adfe94a0-9be9-42a0-b4ec-65090398dcd4, contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], artifacts=[], history=[Message[role=ROLE_USER, parts=[TextPart[text=work, metadata=null, mediaType=null]], messageId=m-at10, contextId=null, taskId=null, referenceTaskIds=null, metadata=null, extensions=null]], metadata=null]
+22:38:31.776 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task adfe94a0-9be9-42a0-b4ec-65090398dcd4, current map size: 1
+22:38:31.776 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Tapped existing MainQueue 1967432164 -> ChildQueue 984412970 for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.776 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 984412970
+22:38:31.777 [main] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 984412970 now awaiting final event
+22:38:31.777 [main] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=adfe94a0-9be9-42a0-b4ec-65090398dcd4, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@7544a1e4
+22:38:31.777 [main] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 to MainEventBus (queue size: 1)
+22:38:31.777 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.778 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4: TaskStatusUpdateEvent
+22:38:31.778 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 984412970 (error=null, agentCompleted=false)
+22:38:31.778 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task adfe94a0-9be9-42a0-b4ec-65090398dcd4: TaskStatusUpdateEvent (final: true, replicated: false)
+22:38:31.778 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task adfe94a0-9be9-42a0-b4ec-65090398dcd4 is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:31.778 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.778 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.779 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:31.779 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:31.779 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=adfe94a0-9be9-42a0-b4ec-65090398dcd4, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@3aacf32a
+22:38:31.779 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@3aacf32a TaskStatusUpdateEvent[taskId=adfe94a0-9be9-42a0-b4ec-65090398dcd4, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, metadata=null]
+22:38:31.779 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 984412970 received awaited final event
+22:38:31.779 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=984412970)
+22:38:31.779 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:31.780 [pool-4-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=true, isFinal=true, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:31.780 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.780 [pool-4-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (blocking, isFinal=true)
+22:38:31.780 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.780 [pool-4-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Blocking call for task adfe94a0-9be9-42a0-b4ec-65090398dcd4: final event, returning with background consumption
+22:38:31.780 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.780 [pool-4-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:31.780 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.780 [pool-4-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Task adfe94a0-9be9-42a0-b4ec-65090398dcd4: Continuing background consumption (reason: blocking)
+22:38:31.780 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=adfe94a0-9be9-42a0-b4ec-65090398dcd4, state=TASK_STATE_CANCELED
+22:38:31.781 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Final or interrupted event detected, closing queue and breaking loop for queue 984412970
+22:38:31.781 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@3aacf32a (immediate=false)
+22:38:31.781 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 has no children and task is finalized - closing queue
+22:38:31.781 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Invoking 1 onClose callbacks for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 BEFORE closing
+22:38:31.781 [pool-4-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Queue close callback invoked for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.781 [pool-4-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Task adfe94a0-9be9-42a0-b4ec-65090398dcd4 is finalized, removing queue from map
+22:38:31.781 [pool-4-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Removed closed queue for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 from QueueManager (map size: 0)
+22:38:31.781 [pool-4-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskArtifactUpdateEvent[taskId=adfe94a0-9be9-42a0-b4ec-65090398dcd4, artifact=Artifact[artifactId=2d1c6b2d-4767-4624-af55-7592d49345e4, name=null, description=null, parts=[TextPart[text=late, metadata=null, mediaType=null]], metadata=null, extensions=null], contextId=9089acde-dc78-4d6b-bb80-a13490cae9ce, append=null, lastChunk=null, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@7544a1e4
+22:38:31.782 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$MainQueue@7544a1e4 (immediate=false)
+22:38:31.782 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.782 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4: TaskArtifactUpdateEvent
+22:38:31.782 [pool-4-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 to MainEventBus (queue size: 1)
+22:38:31.782 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Queue closed, breaking loop for queue 984412970
+22:38:31.782 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task adfe94a0-9be9-42a0-b4ec-65090398dcd4: TaskArtifactUpdateEvent (final: true, replicated: false)
+22:38:31.782 [pool-4-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution completed for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.782 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task adfe94a0-9be9-42a0-b4ec-65090398dcd4 is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT COMPLETE END ===
+22:38:31.783 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskArtifactUpdateEvent to 0 children for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 22
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.783 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.783 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Distributing event TaskArtifactUpdateEvent to 0 children
+22:38:31.783 [pool-4-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent done callback invoked (hasError=false, queue=1893772493)
+22:38:31.784 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[adfe94a0-9be9-42a0-b4ec-65090398dcd4]: Completed distribution of TaskArtifactUpdateEvent to 0 children
+22:38:31.784 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskArtifactUpdateEvent to 0 children for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.784 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.784 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.784 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 1)...
+22:38:31.784 [pool-4-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent completed successfully, set agentCompleted=true, will close queue after draining
+22:38:31.784 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:31.785 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:31.785 [pool-4-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent and consumption both completed successfully for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.785 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:31.785 [pool-4-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Non-streaming call, closing ChildQueue for task adfe94a0-9be9-42a0-b4ec-65090398dcd4 (immediate=false, notifyParent=true)
+22:38:31.785 [pool-4-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue cleanup completed for task adfe94a0-9be9-42a0-b4ec-65090398dcd4
+22:38:31.785 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP END ===
+22:38:31.785 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 22
+22:38:31.785 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:31.786 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:31.786 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:31.786 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:31.786 [pool-4-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:31.932 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: calling tube.complete() for queue 984412970
+22:38:31.933 [pool-4-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: tube.complete() returned for queue 984412970
+22:38:32.272 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer poll timeout (null item), agentCompleted=true, queue.size()=0, awaitingFinalEvent=false, timeoutCount=0, awaitingTimeoutCount=0
+22:38:32.272 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- Agent completed but grace period active (1/3 timeouts), continuing to poll (queue=1893772493)
+22:38:32.272 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1893772493 (error=null, agentCompleted=true)
+22:38:32.272 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue is closed (immediate), sending termination message. org.a2aproject.sdk.server.events.EventQueue$ChildQueue@70e0accd (queueSize=0)
+22:38:32.273 [pool-4-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: completed=true, skipping tube.complete() for queue 1893772493
+AT10 pushes=3 lateNonCanceled=1 lateCanceled=0 storedState=TASK_STATE_CANCELED storedArtifacts=1 kinds=[Status(TASK_STATE_WORKING), Status(TASK_STATE_CANCELED), Artifact@late]
+22:38:32.286 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopping...
+22:38:32.286 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor interrupted, shutting down
+22:38:32.287 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop ended
+22:38:32.287 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor thread stopped in 1ms
+22:38:32.287 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopped
+22:38:32.293 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor started
+22:38:32.293 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop started
+22:38:32.293 [main] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor already started
+22:38:32.294 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.294 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- onMessageSend - task: null; context null
+22:38:32.294 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.294 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue taskId: 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.295 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task 31fd3f62-da47-4dbe-bd72-c16226fef262, current map size: 0
+22:38:32.295 [main] DEBUG o.a.sdk.server.events.EventQueue -- Created MainQueue for task 31fd3f62-da47-4dbe-bd72-c16226fef262 with 1 onClose callbacks, TaskStateProvider: true, MainEventBus configured
+22:38:32.295 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Created new MainQueue 100708535 for task 31fd3f62-da47-4dbe-bd72-c16226fef262, returning ChildQueue 878598679 (map size: 1)
+22:38:32.295 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Client requested returnImmediately=true, using blocking=false for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.296 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Final blocking decision: false for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.296 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 878598679
+22:38:32.296 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registering agent execution for task 31fd3f62-da47-4dbe-bd72-c16226fef262, runningAgents.size() before: 0
+22:38:32.296 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT START ===
+22:38:32.297 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 22
+22:38:32.297 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.297 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.297 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.297 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.298 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:32.298 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registered agent for task 31fd3f62-da47-4dbe-bd72-c16226fef262, runningAgents.size() after: 1
+22:38:32.298 [pool-5-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution starting for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.299 [pool-5-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=31fd3f62-da47-4dbe-bd72-c16226fef262, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@600b0b7
+22:38:32.309 [pool-5-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task 31fd3f62-da47-4dbe-bd72-c16226fef262 to MainEventBus (queue size: 1)
+22:38:32.309 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.309 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 878598679 (error=null, agentCompleted=false)
+22:38:32.309 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Signalling that queue polling started org.a2aproject.sdk.server.events.EventQueue$MainQueue@600b0b7
+22:38:32.309 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task 31fd3f62-da47-4dbe-bd72-c16226fef262: TaskStatusUpdateEvent
+22:38:32.310 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task 31fd3f62-da47-4dbe-bd72-c16226fef262: TaskStatusUpdateEvent (final: false, replicated: false)
+22:38:32.310 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.310 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:32.310 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.311 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:32.311 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@345e5a17 TaskStatusUpdateEvent[taskId=31fd3f62-da47-4dbe-bd72-c16226fef262, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, metadata=null]
+22:38:32.311 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=31fd3f62-da47-4dbe-bd72-c16226fef262, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@345e5a17
+22:38:32.311 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=878598679)
+22:38:32.312 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:32.312 [pool-5-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=false, isFinal=false, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:32.312 [pool-5-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (non-blocking)
+22:38:32.312 [pool-5-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:32.312 [pool-5-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- Task 31fd3f62-da47-4dbe-bd72-c16226fef262: Continuing background consumption (reason: non-blocking)
+22:38:32.312 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.312 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=31fd3f62-da47-4dbe-bd72-c16226fef262, state=TASK_STATE_WORKING
+22:38:32.312 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 878598679 (error=null, agentCompleted=false)
+22:38:32.312 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.313 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: interruptedOrNonBlocking=true (blocking=false, eventType=null)
+22:38:32.313 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Non-blocking call in finally - closing ChildQueue IMMEDIATELY for task 31fd3f62-da47-4dbe-bd72-c16226fef262 to free EventConsumer
+22:38:32.313 [main] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@345e5a17 (immediate=true)
+22:38:32.313 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.314 [main] DEBUG o.a.sdk.server.events.EventQueue -- Cleared 0 events from ChildQueue for immediate close: org.a2aproject.sdk.server.events.EventQueue$ChildQueue@345e5a17
+22:38:32.314 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.314 [main] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task 31fd3f62-da47-4dbe-bd72-c16226fef262 has no children, but task is not finalized - keeping queue open for potential resubscriptions
+22:38:32.314 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Removed agent for task 31fd3f62-da47-4dbe-bd72-c16226fef262 from runningAgents in finally block, size after: 0
+22:38:32.315 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Starting cleanup for task 31fd3f62-da47-4dbe-bd72-c16226fef262 (streaming=false)
+22:38:32.315 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP START ===
+22:38:32.315 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 25
+22:38:32.315 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.316 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.316 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.316 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.316 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:32.316 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Cleanup will wait for both agent and consumption to complete for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.317 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Returning: Task[id=31fd3f62-da47-4dbe-bd72-c16226fef262, contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], artifacts=[], history=[Message[role=ROLE_USER, parts=[TextPart[text=work, metadata=null, mediaType=null]], messageId=m-at10, contextId=null, taskId=null, referenceTaskIds=null, metadata=null, extensions=null]], metadata=null]
+22:38:32.317 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task 31fd3f62-da47-4dbe-bd72-c16226fef262, current map size: 1
+22:38:32.317 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Tapped existing MainQueue 100708535 -> ChildQueue 1195064186 for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.317 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 1195064186
+22:38:32.317 [main] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 1195064186 now awaiting final event
+22:38:32.318 [main] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=31fd3f62-da47-4dbe-bd72-c16226fef262, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@600b0b7
+22:38:32.318 [main] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task 31fd3f62-da47-4dbe-bd72-c16226fef262 to MainEventBus (queue size: 1)
+22:38:32.318 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.318 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task 31fd3f62-da47-4dbe-bd72-c16226fef262: TaskStatusUpdateEvent
+22:38:32.319 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1195064186 (error=null, agentCompleted=false)
+22:38:32.319 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task 31fd3f62-da47-4dbe-bd72-c16226fef262: TaskStatusUpdateEvent (final: true, replicated: false)
+22:38:32.319 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task 31fd3f62-da47-4dbe-bd72-c16226fef262 is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:32.319 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.319 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.320 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:32.320 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:32.320 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=31fd3f62-da47-4dbe-bd72-c16226fef262, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@473b3b7a
+22:38:32.320 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@473b3b7a TaskStatusUpdateEvent[taskId=31fd3f62-da47-4dbe-bd72-c16226fef262, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, metadata=null]
+22:38:32.321 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 1195064186 received awaited final event
+22:38:32.321 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=1195064186)
+22:38:32.321 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:32.321 [pool-5-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=true, isFinal=true, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:32.321 [pool-5-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (blocking, isFinal=true)
+22:38:32.321 [pool-5-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Blocking call for task 31fd3f62-da47-4dbe-bd72-c16226fef262: final event, returning with background consumption
+22:38:32.321 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.322 [pool-5-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:32.322 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.322 [pool-5-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Task 31fd3f62-da47-4dbe-bd72-c16226fef262: Continuing background consumption (reason: blocking)
+22:38:32.322 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=31fd3f62-da47-4dbe-bd72-c16226fef262, state=TASK_STATE_CANCELED
+22:38:32.322 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.322 [pool-5-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskArtifactUpdateEvent[taskId=31fd3f62-da47-4dbe-bd72-c16226fef262, artifact=Artifact[artifactId=1f7063b2-4b39-4f66-9459-15a22c0ad8fa, name=null, description=null, parts=[TextPart[text=late, metadata=null, mediaType=null]], metadata=null, extensions=null], contextId=bd9bc45b-8d9c-4055-9df7-0ffec6e56ee0, append=null, lastChunk=null, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@600b0b7
+22:38:32.322 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Final or interrupted event detected, closing queue and breaking loop for queue 1195064186
+22:38:32.322 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.323 [pool-5-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task 31fd3f62-da47-4dbe-bd72-c16226fef262 to MainEventBus (queue size: 1)
+22:38:32.323 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@473b3b7a (immediate=false)
+22:38:32.323 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.323 [pool-5-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution completed for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.323 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task 31fd3f62-da47-4dbe-bd72-c16226fef262 has no children and task is finalized - closing queue
+22:38:32.323 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Invoking 1 onClose callbacks for task 31fd3f62-da47-4dbe-bd72-c16226fef262 BEFORE closing
+22:38:32.323 [pool-5-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Queue close callback invoked for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.324 [pool-5-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Task 31fd3f62-da47-4dbe-bd72-c16226fef262 is finalized, removing queue from map
+22:38:32.324 [pool-5-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Removed closed queue for task 31fd3f62-da47-4dbe-bd72-c16226fef262 from QueueManager (map size: 0)
+22:38:32.324 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$MainQueue@600b0b7 (immediate=false)
+22:38:32.324 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Queue closed, breaking loop for queue 1195064186
+22:38:32.323 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task 31fd3f62-da47-4dbe-bd72-c16226fef262: TaskArtifactUpdateEvent
+22:38:32.323 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT COMPLETE END ===
+22:38:32.324 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 26
+22:38:32.324 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.324 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task 31fd3f62-da47-4dbe-bd72-c16226fef262: TaskArtifactUpdateEvent (final: true, replicated: false)
+22:38:32.325 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.325 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.325 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task 31fd3f62-da47-4dbe-bd72-c16226fef262 is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:32.325 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.325 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:32.325 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskArtifactUpdateEvent to 0 children for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.325 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Distributing event TaskArtifactUpdateEvent to 0 children
+22:38:32.325 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.325 [pool-5-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent done callback invoked (hasError=false, queue=878598679)
+22:38:32.326 [pool-5-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent completed successfully, set agentCompleted=true, will close queue after draining
+22:38:32.326 [pool-5-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent and consumption both completed successfully for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.326 [pool-5-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Non-streaming call, closing ChildQueue for task 31fd3f62-da47-4dbe-bd72-c16226fef262 (immediate=false, notifyParent=true)
+22:38:32.326 [pool-5-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue cleanup completed for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.326 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[31fd3f62-da47-4dbe-bd72-c16226fef262]: Completed distribution of TaskArtifactUpdateEvent to 0 children
+22:38:32.326 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP END ===
+22:38:32.326 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskArtifactUpdateEvent to 0 children for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.327 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 26
+22:38:32.327 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.327 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.327 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.327 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task 31fd3f62-da47-4dbe-bd72-c16226fef262
+22:38:32.327 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.327 [pool-5-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:32.327 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.328 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 1)...
+22:38:32.328 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.328 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.328 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.474 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: calling tube.complete() for queue 1195064186
+22:38:32.474 [pool-5-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: tube.complete() returned for queue 1195064186
+22:38:32.813 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer poll timeout (null item), agentCompleted=true, queue.size()=0, awaitingFinalEvent=false, timeoutCount=0, awaitingTimeoutCount=0
+22:38:32.813 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- Agent completed but grace period active (1/3 timeouts), continuing to poll (queue=878598679)
+22:38:32.813 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 878598679 (error=null, agentCompleted=true)
+22:38:32.814 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue is closed (immediate), sending termination message. org.a2aproject.sdk.server.events.EventQueue$ChildQueue@345e5a17 (queueSize=0)
+22:38:32.814 [pool-5-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: completed=true, skipping tube.complete() for queue 878598679
+AT10 pushes=3 lateNonCanceled=1 lateCanceled=0 storedState=TASK_STATE_CANCELED storedArtifacts=1 kinds=[Status(TASK_STATE_WORKING), Status(TASK_STATE_CANCELED), Artifact@late]
+22:38:32.826 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopping...
+22:38:32.827 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor interrupted, shutting down
+22:38:32.827 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop ended
+22:38:32.827 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor thread stopped in 0ms
+22:38:32.828 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopped
+22:38:32.833 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor started
+22:38:32.833 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop started
+22:38:32.833 [main] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor already started
+22:38:32.834 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.834 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.834 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- onMessageSend - task: null; context null
+22:38:32.835 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue taskId: b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.835 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task b9a92a7a-14d8-4661-85a6-a6a208970d1c, current map size: 0
+22:38:32.835 [main] DEBUG o.a.sdk.server.events.EventQueue -- Created MainQueue for task b9a92a7a-14d8-4661-85a6-a6a208970d1c with 1 onClose callbacks, TaskStateProvider: true, MainEventBus configured
+22:38:32.835 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Created new MainQueue 1076855029 for task b9a92a7a-14d8-4661-85a6-a6a208970d1c, returning ChildQueue 1539088279 (map size: 1)
+22:38:32.835 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Client requested returnImmediately=true, using blocking=false for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.836 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Final blocking decision: false for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.836 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 1539088279
+22:38:32.836 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registering agent execution for task b9a92a7a-14d8-4661-85a6-a6a208970d1c, runningAgents.size() before: 0
+22:38:32.836 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT START ===
+22:38:32.836 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 26
+22:38:32.837 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.837 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.837 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.837 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.837 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:32.838 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Registered agent for task b9a92a7a-14d8-4661-85a6-a6a208970d1c, runningAgents.size() after: 1
+22:38:32.838 [pool-6-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution starting for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.838 [pool-6-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=b9a92a7a-14d8-4661-85a6-a6a208970d1c, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@402f80f5
+22:38:32.838 [pool-6-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c to MainEventBus (queue size: 1)
+22:38:32.838 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.839 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c: TaskStatusUpdateEvent
+22:38:32.839 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task b9a92a7a-14d8-4661-85a6-a6a208970d1c: TaskStatusUpdateEvent (final: false, replicated: false)
+22:38:32.839 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1539088279 (error=null, agentCompleted=false)
+22:38:32.839 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Signalling that queue polling started org.a2aproject.sdk.server.events.EventQueue$MainQueue@402f80f5
+22:38:32.839 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.839 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:32.839 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.840 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:32.840 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=b9a92a7a-14d8-4661-85a6-a6a208970d1c, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@5bbc9f97
+22:38:32.840 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@5bbc9f97 TaskStatusUpdateEvent[taskId=b9a92a7a-14d8-4661-85a6-a6a208970d1c, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, metadata=null]
+22:38:32.840 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=1539088279)
+22:38:32.840 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:32.840 [pool-6-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=false, isFinal=false, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:32.840 [pool-6-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (non-blocking)
+22:38:32.840 [pool-6-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:32.840 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.840 [pool-6-thread-3] DEBUG o.a.s.server.tasks.ResultAggregator -- Task b9a92a7a-14d8-4661-85a6-a6a208970d1c: Continuing background consumption (reason: non-blocking)
+22:38:32.841 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=b9a92a7a-14d8-4661-85a6-a6a208970d1c, state=TASK_STATE_WORKING
+22:38:32.841 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.841 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1539088279 (error=null, agentCompleted=false)
+22:38:32.841 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: interruptedOrNonBlocking=true (blocking=false, eventType=null)
+22:38:32.841 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- DefaultRequestHandler: Non-blocking call in finally - closing ChildQueue IMMEDIATELY for task b9a92a7a-14d8-4661-85a6-a6a208970d1c to free EventConsumer
+22:38:32.841 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.841 [main] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@5bbc9f97 (immediate=true)
+22:38:32.841 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.842 [main] DEBUG o.a.sdk.server.events.EventQueue -- Cleared 0 events from ChildQueue for immediate close: org.a2aproject.sdk.server.events.EventQueue$ChildQueue@5bbc9f97
+22:38:32.842 [main] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task b9a92a7a-14d8-4661-85a6-a6a208970d1c has no children, but task is not finalized - keeping queue open for potential resubscriptions
+22:38:32.842 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Removed agent for task b9a92a7a-14d8-4661-85a6-a6a208970d1c from runningAgents in finally block, size after: 0
+22:38:32.842 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Starting cleanup for task b9a92a7a-14d8-4661-85a6-a6a208970d1c (streaming=false)
+22:38:32.842 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP START ===
+22:38:32.843 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 29
+22:38:32.843 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.843 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.843 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.843 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.843 [main] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:32.844 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Cleanup will wait for both agent and consumption to complete for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.844 [main] DEBUG o.a.s.s.r.DefaultRequestHandler -- Returning: Task[id=b9a92a7a-14d8-4661-85a6-a6a208970d1c, contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, status=TaskStatus[state=TASK_STATE_WORKING, message=null, timestamp=<timestamp>], artifacts=[], history=[Message[role=ROLE_USER, parts=[TextPart[text=work, metadata=null, mediaType=null]], messageId=m-at10, contextId=null, taskId=null, referenceTaskIds=null, metadata=null, extensions=null]], metadata=null]
+22:38:32.844 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- createOrTap called for task b9a92a7a-14d8-4661-85a6-a6a208970d1c, current map size: 1
+22:38:32.844 [main] DEBUG o.a.s.s.events.InMemoryQueueManager -- Tapped existing MainQueue 1076855029 -> ChildQueue 2108440536 for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.844 [main] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer created with queue 2108440536
+22:38:32.845 [main] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 2108440536 now awaiting final event
+22:38:32.845 [main] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=b9a92a7a-14d8-4661-85a6-a6a208970d1c, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@402f80f5
+22:38:32.845 [main] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c to MainEventBus (queue size: 1)
+22:38:32.845 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.845 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c: TaskStatusUpdateEvent
+22:38:32.846 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task b9a92a7a-14d8-4661-85a6-a6a208970d1c: TaskStatusUpdateEvent (final: true, replicated: false)
+22:38:32.846 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task b9a92a7a-14d8-4661-85a6-a6a208970d1c is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:32.846 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 2108440536 (error=null, agentCompleted=false)
+22:38:32.846 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskStatusUpdateEvent to 1 children for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.846 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Distributing event TaskStatusUpdateEvent to 1 children
+22:38:32.846 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Enqueueing event TaskStatusUpdateEvent to child queue
+22:38:32.846 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.846 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskStatusUpdateEvent[taskId=b9a92a7a-14d8-4661-85a6-a6a208970d1c, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, metadata=null] org.a2aproject.sdk.server.events.EventQueue$ChildQueue@7dac3fd8
+22:38:32.846 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Dequeued event item (waiting) org.a2aproject.sdk.server.events.EventQueue$ChildQueue@7dac3fd8 TaskStatusUpdateEvent[taskId=b9a92a7a-14d8-4661-85a6-a6a208970d1c, status=TaskStatus[state=TASK_STATE_CANCELED, message=null, timestamp=<timestamp>], contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, metadata=null]
+22:38:32.847 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer received event: TaskStatusUpdateEvent (queue=2108440536)
+22:38:32.847 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue 2108440536 received awaited final event
+22:38:32.847 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Completed distribution of TaskStatusUpdateEvent to 1 children
+22:38:32.847 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskStatusUpdateEvent to 1 children for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.847 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.847 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.847 [pool-6-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Evaluating interrupt (blocking=true, isFinal=true, isAuth=false, eventType=TaskStatusUpdateEvent)
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Setting shouldInterrupt=true (blocking, isFinal=true)
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Blocking call for task b9a92a7a-14d8-4661-85a6-a6a208970d1c: final event, returning with background consumption
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- ResultAggregator: Interrupting consumption (setting interrupted=true)
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.s.server.tasks.ResultAggregator -- Task b9a92a7a-14d8-4661-85a6-a6a208970d1c: Continuing background consumption (reason: blocking)
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Final or interrupted event detected, closing queue and breaking loop for queue 2108440536
+22:38:32.848 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.848 [main] DEBUG o.a.s.server.tasks.ResultAggregator -- Returning task from TaskStore: id=b9a92a7a-14d8-4661-85a6-a6a208970d1c, state=TASK_STATE_CANCELED
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$ChildQueue@7dac3fd8 (immediate=false)
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue for task b9a92a7a-14d8-4661-85a6-a6a208970d1c has no children and task is finalized - closing queue
+22:38:32.848 [pool-6-thread-1] DEBUG o.a.sdk.server.events.EventQueue -- Enqueued event TaskArtifactUpdateEvent[taskId=b9a92a7a-14d8-4661-85a6-a6a208970d1c, artifact=Artifact[artifactId=b78af415-7c32-42b4-97bd-9b9cc8804eec, name=null, description=null, parts=[TextPart[text=late, metadata=null, mediaType=null]], metadata=null, extensions=null], contextId=b5ff566b-3e2a-4c40-9050-c3d3b5d61358, append=null, lastChunk=null, metadata=null] org.a2aproject.sdk.server.events.EventQueue$MainQueue@402f80f5
+22:38:32.848 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Invoking 1 onClose callbacks for task b9a92a7a-14d8-4661-85a6-a6a208970d1c BEFORE closing
+22:38:32.849 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.849 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Processing event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c: TaskArtifactUpdateEvent
+22:38:32.849 [pool-6-thread-1] DEBUG o.a.sdk.server.events.MainEventBus -- Submitted event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c to MainEventBus (queue size: 1)
+22:38:32.849 [pool-6-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Queue close callback invoked for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.849 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- TaskStore updated via TaskManager.process() for task b9a92a7a-14d8-4661-85a6-a6a208970d1c: TaskArtifactUpdateEvent (final: true, replicated: false)
+22:38:32.849 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- Task b9a92a7a-14d8-4661-85a6-a6a208970d1c is final - skipping replication hook (handled by ReplicatedQueueManager)
+22:38:32.849 [pool-6-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent execution completed for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.849 [pool-6-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Task b9a92a7a-14d8-4661-85a6-a6a208970d1c is finalized, removing queue from map
+22:38:32.850 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: AGENT COMPLETE END ===
+22:38:32.850 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 30
+22:38:32.850 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.850 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.850 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.850 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.849 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributing TaskArtifactUpdateEvent to 0 children for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Distributing event TaskArtifactUpdateEvent to 0 children
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.EventQueue -- MainQueue[b9a92a7a-14d8-4661-85a6-a6a208970d1c]: Completed distribution of TaskArtifactUpdateEvent to 0 children
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Distributed TaskArtifactUpdateEvent to 0 children for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Completed processing event for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 1)...
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Took item (remaining queue size: 0)
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor: Waiting for event from MainEventBus...
+22:38:32.851 [MainEventBusProcessor] DEBUG o.a.sdk.server.events.MainEventBus -- MainEventBus: Waiting to take event (current queue size: 0)...
+22:38:32.849 [ForkJoinPool.commonPool-worker-1] DEBUG o.a.s.s.events.MainEventBusProcessor -- Sending push notification for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.850 [pool-6-thread-4] DEBUG o.a.s.s.events.InMemoryQueueManager -- Removed closed queue for task b9a92a7a-14d8-4661-85a6-a6a208970d1c from QueueManager (map size: 0)
+22:38:32.851 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:32.852 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventQueue -- Closing org.a2aproject.sdk.server.events.EventQueue$MainQueue@402f80f5 (immediate=false)
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent done callback invoked (hasError=false, queue=1539088279)
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer: Agent completed successfully, set agentCompleted=true, will close queue after draining
+22:38:32.852 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- Queue closed, breaking loop for queue 2108440536
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Agent and consumption both completed successfully for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Non-streaming call, closing ChildQueue for task b9a92a7a-14d8-4661-85a6-a6a208970d1c (immediate=false, notifyParent=true)
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.s.r.DefaultRequestHandler -- Queue cleanup completed for task b9a92a7a-14d8-4661-85a6-a6a208970d1c
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === THREAD STATS: CLEANUP END ===
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Total active threads: 30
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- EventConsumer threads: 0
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- AgentExecutor threads: 0
+22:38:32.852 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Running agents: 0
+22:38:32.853 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- Queue manager active queues: InMemoryQueueManager
+22:38:32.853 [pool-6-thread-1] DEBUG o.a.s.server.diagnostics.ThreadStats -- === END THREAD STATS ===
+22:38:33.002 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: calling tube.complete() for queue 2108440536
+22:38:33.002 [pool-6-thread-4] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: tube.complete() returned for queue 2108440536
+22:38:33.341 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer poll timeout (null item), agentCompleted=true, queue.size()=0, awaitingFinalEvent=false, timeoutCount=0, awaitingTimeoutCount=0
+22:38:33.341 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- Agent completed but grace period active (1/3 timeouts), continuing to poll (queue=1539088279)
+22:38:33.342 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer polling queue 1539088279 (error=null, agentCompleted=true)
+22:38:33.342 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventQueue -- ChildQueue is closed (immediate), sending termination message. org.a2aproject.sdk.server.events.EventQueue$ChildQueue@5bbc9f97 (queueSize=0)
+22:38:33.342 [pool-6-thread-3] DEBUG o.a.sdk.server.events.EventConsumer -- EventConsumer finally block: completed=true, skipping tube.complete() for queue 1539088279
+AT10 pushes=3 lateNonCanceled=1 lateCanceled=0 storedState=TASK_STATE_CANCELED storedArtifacts=1 kinds=[Status(TASK_STATE_WORKING), Status(TASK_STATE_CANCELED), Artifact@late]
+22:38:33.352 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopping...
+22:38:33.352 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor interrupted, shutting down
+22:38:33.353 [MainEventBusProcessor] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor processing loop ended
+22:38:33.353 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor thread stopped in 1ms
+22:38:33.353 [main] INFO  o.a.s.s.events.MainEventBusProcessor -- MainEventBusProcessor stopped

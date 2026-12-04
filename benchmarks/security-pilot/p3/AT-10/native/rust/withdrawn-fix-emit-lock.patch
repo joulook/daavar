@@ -1,0 +1,60 @@
+--- a/a2a-server/src/handler.rs
++++ b/a2a-server/src/handler.rs
+@@ -46,6 +46,10 @@
+ struct ActiveExecution {
+     sender: broadcast::Sender<ExecutionEvent>,
+     state: RwLock<ActiveExecutionState>,
++    /// Held while one event is checked, applied, pushed and published, by
++    /// the execution and by a cancel alike, so a cancel is acknowledged only
++    /// after every push the execution has started.
++    emit: tokio::sync::Mutex<()>,
+ }
+ 
+ impl ActiveExecution {
+@@ -57,6 +61,7 @@
+                 sequence: 0,
+                 snapshot_task: Some(task),
+             }),
++            emit: tokio::sync::Mutex::new(()),
+         })
+     }
+ 
+@@ -623,7 +628,10 @@
+     // §3.1.2: a response is one Message, or a Task and its updates, not both.
+     let (mut answered, mut tracked) = (false, false);
+ 
++    let mut emit = None;
+     while let Some(result) = stream.next().await {
++        // Held through this event's push and publish (and a failure's).
++        emit = Some(active.emit.lock().await);
+         if active.snapshot_is_terminal().await {
+             break;
+         }
+@@ -658,6 +666,7 @@
+                         if is_terminal_event(&event) {
+                             break;
+                         }
++                        emit = None;
+                     }
+                     Err(error) => {
+                         failure = Some(error);
+@@ -676,6 +685,7 @@
+         let failed = fail_task(&runtime, current_task, &error).await;
+         active.publish(Err(&error), failed).await;
+     }
++    drop(emit);
+ 
+     runtime.execution_manager.finish(&task_id, &active).await;
+ }
+@@ -1352,6 +1362,11 @@
+         let mut terminal_pushed = false;
+ 
+         while let Some(event) = stream.next().await {
++            // Waits for an event the execution is pushing (see `emit`).
++            let _emit = match &active_execution {
++                Some(active) => Some(active.emit.lock().await),
++                None => None,
++            };
+             match event {
+                 Ok(mut event) => {
+                     backfill_status_timestamp(&mut event);
