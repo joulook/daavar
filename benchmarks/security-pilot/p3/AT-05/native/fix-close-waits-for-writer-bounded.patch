@@ -1,0 +1,60 @@
+diff -ru a/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java b/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java
+--- a/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java	2026-12-04 19:21:52.372683744 +0100
++++ b/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java	2026-12-04 19:21:52.401684043 +0100
+@@ -10,6 +10,7 @@
+ import java.io.InputStreamReader;
+ import java.io.OutputStream;
+ import java.nio.charset.StandardCharsets;
++import java.time.Duration;
+ import java.util.Map;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.RejectedExecutionException;
+@@ -50,6 +51,14 @@
+ 
+ 	private static final Logger logger = LoggerFactory.getLogger(StdioMcpTransport.class);
+ 
++	/**
++	 * How long {@link #closeGracefully()} waits for the write the writer thread may be running. Waiting makes the
++	 * completion mean that no line of an in-flight request follows it; the bound keeps the close from hanging behind
++	 * a write to a client that has stopped reading stdout (servers SHOULD exit promptly). The trade-off: a write that
++	 * takes longer than this can still end after the close has completed.
++	 */
++	static final Duration CLOSE_WRITER_DRAIN_TIMEOUT = Duration.ofMillis(500);
++
+ 	// Stdio has no headers, so nothing is mirrored (neither Mcp-Name nor Mcp-Param-*)
+ 	// and features skip header validation.
+ 	private static final McpTransportContext TRANSPORT_CONTEXT = McpTransportContext
+@@ -142,9 +151,22 @@
+ 					this.inFlight.values().forEach(entry -> entry.subscription().dispose());
+ 					this.inFlight.clear();
+ 					this.readerScheduler.dispose();
+-					this.writer.dispose();
+-					this.writerScheduler.dispose();
+ 				})
++					// Wait, up to CLOSE_WRITER_DRAIN_TIMEOUT, for the task the writer may be running: the worker
++					// runs its tasks one at a time in FIFO order, so this barrier runs after every task that
++					// started before it. Then continue off the writer thread.
++					.then(Mono.<Void>create(sink -> {
++						try {
++							this.writer.schedule(sink::success);
++						}
++						catch (RejectedExecutionException e) {
++							sink.success();
++						}
++					}).timeout(CLOSE_WRITER_DRAIN_TIMEOUT, Mono.empty()).publishOn(Schedulers.boundedElastic()))
++					.then(Mono.fromRunnable(() -> {
++						this.writer.dispose();
++						this.writerScheduler.dispose();
++					}))
+ 					.onErrorComplete()
+ 					.doFinally(ignored -> this.completion.tryEmitEmpty())
+ 					.subscribeOn(Schedulers.boundedElastic())
+@@ -296,7 +318,7 @@
+ 			this.writer.schedule(() -> {
+ 				// Checked when written, not when queued: a cancellation must also stop
+ 				// output queued before it arrived, or emitted while it was processed.
+-				if (request != null && request.cancelled().get()) {
++				if (this.closing.get() || (request != null && request.cancelled().get())) {
+ 					logger.debug("Dropping outbound message of a cancelled request: {}", message);
+ 					return;
+ 				}

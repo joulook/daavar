@@ -1,0 +1,37 @@
+diff -ru js-pin/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java js-fix/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java
+--- js-pin/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java
++++ js-fix/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/transport/StdioMcpTransport.java
+@@ -142,9 +142,22 @@
+ 					this.inFlight.values().forEach(entry -> entry.subscription().dispose());
+ 					this.inFlight.clear();
+ 					this.readerScheduler.dispose();
+-					this.writer.dispose();
+-					this.writerScheduler.dispose();
+ 				})
++					// Complete only after the writer has finished the task it may be running: the
++					// worker runs its tasks one at a time in FIFO order, so this barrier runs after
++					// every task that started before it. Its completion is moved off the writer.
++					.then(Mono.<Void>create(sink -> {
++						try {
++							this.writer.schedule(sink::success);
++						}
++						catch (RejectedExecutionException e) {
++							sink.success();
++						}
++					}).publishOn(Schedulers.boundedElastic()))
++					.then(Mono.fromRunnable(() -> {
++						this.writer.dispose();
++						this.writerScheduler.dispose();
++					}))
+ 					.onErrorComplete()
+ 					.doFinally(ignored -> this.completion.tryEmitEmpty())
+ 					.subscribeOn(Schedulers.boundedElastic())
+@@ -296,7 +309,7 @@
+ 			this.writer.schedule(() -> {
+ 				// Checked when written, not when queued: a cancellation must also stop
+ 				// output queued before it arrived, or emitted while it was processed.
+-				if (request != null && request.cancelled().get()) {
++				if (this.closing.get() || (request != null && request.cancelled().get())) {
+ 					logger.debug("Dropping outbound message of a cancelled request: {}", message);
+ 					return;
+ 				}
