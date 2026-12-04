@@ -614,6 +614,40 @@ pub fn server_frame_fixed(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Ar
     run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()), FrameMode::Fixed);
 }
 
+/// `implso`: the frame cell on `SinkStreamTransport` of rust-sdk main 2d77786, over a `FramedWrite`
+/// sink of rmcp's `JsonRpcMessageCodec` on the pipe to the client (the sink of
+/// `test_sink_stream_flush.rs`). The serve loop is the one above: `service.rs` and `server.rs` are
+/// unchanged from 50fc08a to 2d77786. The write path is the stdio one, step for step:
+/// - `send` (`sink_stream.rs:31-41`) takes the sink's lock (`:38`) and runs `SinkExt::send` (`:39`),
+///   as the stdio `send` runs it on its `FramedWrite` under the writer lock. `SinkExt::send` is
+///   `Feed` (`poll_ready`, then `start_send`: futures-util 0.3.34 `sink/feed.rs:38-40`) followed by
+///   `poll_flush` (`sink/send.rs:37`). `FramedWrite` delegates these to its inner state (tokio-util
+///   0.7.20 `codec/framed_write.rs:182-191`): `start_send` encodes the line into the buffer
+///   (`codec/framed_impl.rs:271-276`) and `poll_flush` writes the buffer to the pipe until it is
+///   empty (`:279-301`), so the line goes out in chunks as the pipe takes them: its head, then its
+///   tail at a later poll. A send future dropped between the two (the abandoned progress write)
+///   leaves the tail in the buffer. The next send writes it before its own line: in its
+///   `poll_ready`, which flushes a buffer past the backpressure boundary (`:263-268`), or else in
+///   its `poll_flush`, which writes the buffer in order.
+/// - `close` (`sink_stream.rs:48-50`) returns `Ok(())`: the buffer is not flushed. The serve loop
+///   closes the transport (`service.rs:2166`) and returns, dropping it with the sink, so the
+///   client reads the end of its input without the tail. The model is `implfo`'s (`FrameMode::Old`).
+pub fn server_sink_old(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
+    run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()), FrameMode::Old);
+}
+
+/// `implsf`: `implso` with the fix (rust-sdk 0b48ab7): `close` (`sink_stream.rs:48-59`) takes the
+/// sink's lock (`:56`) and calls `flush_before_close` (`:57`; `transport.rs:88-94`), which runs
+/// `SinkExt::flush`, the same `poll_flush`, bounded by `CLOSE_FLUSH_TIMEOUT` (500 ms,
+/// `transport.rs:80`), before the sink is dropped. The bound covers the flush, not the lock; when
+/// `close` runs no send holds the lock: after the drain the serve loop drops the pending progress
+/// futures (`service.rs:2153-2155`) and aborts and joins the spawned sends (`:2161-2164`) before
+/// it calls `close` (`:2166`). The model is `implff`'s (`FrameMode::Fixed`), with its
+/// assumption: a peer that keeps reading drains within the bound and no write fails.
+pub fn server_sink_fixed(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
+    run(client, h1, h2, args, Gates::PerRequest(RequestGates::new()), FrameMode::Fixed);
+}
+
 /// `implf0`: the server with per-token gates (rust-sdk a1f35db).
 pub fn server_per_token(client: ThreadId, h1: ThreadId, h2: ThreadId, args: Args) {
     run(client, h1, h2, args, Gates::PerToken(TokenGates::new()), FrameMode::Off);

@@ -69,6 +69,11 @@ enum Imp {
     FrameOld,
     /// `implff` (`imp_fixed.rs`, frame cell): the stdio write path with the close flush (15435aa).
     FrameFixed,
+    /// `implso` (`imp_fixed.rs`, frame cell): `SinkStreamTransport` of rust-sdk main 2d77786 over a
+    /// `FramedWrite` sink.
+    SinkOld,
+    /// `implsf` (`imp_fixed.rs`, frame cell): the same with the close flush (0b48ab7).
+    SinkFixed,
     /// `implt` (`imp_threaded.rs`).
     Threaded,
     /// `impltf` (`imp_threaded_fixed.rs`).
@@ -94,6 +99,8 @@ fn parse(args: &[String]) -> (Args, Imp) {
         "implf0" => Imp::FixedPerToken,
         "implfo" => Imp::FrameOld,
         "implff" => Imp::FrameFixed,
+        "implso" => Imp::SinkOld,
+        "implsf" => Imp::SinkFixed,
         "implt" => Imp::Threaded,
         "impltf" => Imp::ThreadedFixed,
         "impltp" => Imp::ThreadedPred,
@@ -101,8 +108,8 @@ fn parse(args: &[String]) -> (Args, Imp) {
         _ => Imp::Plain,
     };
     let mutant = match f[0] {
-        "spec" | "spec-nom10" | "impl" | "implf" | "implf0" | "implfo" | "implff" | "implt" | "impltf" | "impltp"
-        | "impltfp" => 0u8,
+        "spec" | "spec-nom10" | "impl" | "implf" | "implf0" | "implfo" | "implff" | "implso" | "implsf" | "implt"
+        | "impltf" | "impltp" | "impltfp" => 0u8,
         "mutant1" => 1,
         "mutant2" => 2,
         "mutant3" => 3,
@@ -136,10 +143,10 @@ fn parse(args: &[String]) -> (Args, Imp) {
         Some("frE") => (false, false, b'E'),
         Some(x) => usage(format!("unknown option `{x}`")),
     };
-    if frame != 0 && !matches!(f[0], "spec" | "implfo" | "implff") {
-        usage(format!("`fr*` is for `spec`, `implfo` and `implff` only, not `{}`", f[0]));
+    if frame != 0 && !matches!(f[0], "spec" | "implfo" | "implff" | "implso" | "implsf") {
+        usage(format!("`fr*` is for `spec`, `implfo`, `implff`, `implso` and `implsf` only, not `{}`", f[0]));
     }
-    if matches!(f[0], "implfo" | "implff") && frame == 0 {
+    if matches!(f[0], "implfo" | "implff" | "implso" | "implsf") && frame == 0 {
         usage(format!("`{}` needs a frame variant `frA`, `frC`, `frD` or `frE`", f[0]));
     }
     if reuse && !matches!(f[0], "spec" | "implf" | "implf0") {
@@ -173,6 +180,8 @@ fn main() -> ExitCode {
                         Imp::FixedPerToken => env::entry(p, imp_fixed::server_per_token),
                         Imp::FrameOld => env::entry(p, imp_fixed::server_frame_old),
                         Imp::FrameFixed => env::entry(p, imp_fixed::server_frame_fixed),
+                        Imp::SinkOld => env::entry(p, imp_fixed::server_sink_old),
+                        Imp::SinkFixed => env::entry(p, imp_fixed::server_sink_fixed),
                         Imp::Threaded => imp_threaded::entry(p),
                         Imp::ThreadedFixed => imp_threaded_fixed::entry(p),
                         Imp::ThreadedPred => imp_threaded_pred::entry(p),

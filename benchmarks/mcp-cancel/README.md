@@ -27,6 +27,8 @@ header and comments; `rust/src/spec.rs` cites the specification text it follows.
 | implf0 (Rust) | `rust/src/imp_fixed.rs` | the same core with one progress gate per token, as in the pull request before its review (`a1f35db`) |
 | implfo (Rust) | `rust/src/imp_fixed.rs` | `implf` with the stdio write path of rust-sdk main `50fc08a` at byte level (frame cell) |
 | implff (Rust) | `rust/src/imp_fixed.rs` | the same with the follow-up fix `15435aa` (`close()` flushes an abandoned frame) |
+| implso (Rust) | `rust/src/imp_fixed.rs` | `implf` with rmcp's `SinkStreamTransport` (rust-sdk main `2d77786`) over a `FramedWrite` sink, at byte level (frame cell) |
+| implsf (Rust) | `rust/src/imp_fixed.rs` | the same with the follow-up fix `0b48ab7` (`close()` flushes the sink) |
 | impl (Java) | `java/bench/mcp_cancel/McpCancel.java` | java-sdk server core |
 | impl (Java, fixed) | `java/bench/mcp_cancel/McpCancelFixed.java` | java-sdk server core at the fix commit `69e6cd1e` (github.com/joulook/java-sdk) |
 | mutant1-3 | `rust/src/spec.rs` with `mutant > 0`, run on the impl side | deliberately wrong variants of spec |
@@ -102,7 +104,7 @@ S1, all 1 517), which is not a defect of the SDK. Their joins therefore use `spe
   (sent = handed to the writer), `s2` (a request completed before the cancel is exempt), `s3` (both);
 - an optional fourth field `c2` lets the client also cancel request 2 (Rust only; `implf` was not measured with it),
   or `ru` selects the token-reuse client (`spec`, `implf`, `implf0` only; see "Token reuse"), or `frA`, `frC`, `frD`,
-  `frE` the byte-level frame cell (`spec`, `implfo`, `implff` only; see "Byte-level frame cell");
+  `frE` the byte-level frame cell (`spec`, `implfo`, `implff`, `implso`, `implsf` only; see "Byte-level frame cell");
 - `spec-nom10` takes the spec's fields (pair, reading, `c2`) and is refused on the impl side (exit 2);
 - `implf` runs the fixed rmcp rewrite (`imp_fixed.rs`); the fixed Java rewrite is the class `McpCancelFixed` with
   McpCancel's ARGS (`impl[,<h1><h2>]`).
@@ -393,6 +395,46 @@ Without a frame field nothing changes: the exports of `spec,xx,s0`, `spec-nom10,
 `implf,xx,s0,c2`, `implf0,cx,s0,ru`, `implt,aa`, `impltfp,aa` and `mutant1,xx` are byte-identical to those of the code
 before the cell.
 
+### The frame cell on the sink-stream transport (`implso`, `implsf`)
+
+rmcp's `SinkStreamTransport` (`crates/rmcp/src/transport/sink_stream.rs`) is the transport for any `(Sink, Stream)`
+pair, such as a websocket stream. Over a `FramedWrite` sink of rmcp's `JsonRpcMessageCodec` on the pipe to the client,
+its write path is the stdio one step for step (the ports cite each line):
+- `send` (`sink_stream.rs:31-41` at `2d77786`) takes the sink's lock and runs `SinkExt::send`: `poll_ready` and
+  `start_send` (futures-util 0.3.34 `sink/feed.rs:38-40`), then `poll_flush` (`sink/send.rs:37`). The `FramedWrite`
+  encodes the line into its buffer and writes the buffer to the pipe as the pipe takes it (tokio-util 0.7.20
+  `codec/framed_write.rs:182-191`, `codec/framed_impl.rs:271-276`, `:279-301`). A send future dropped between a line's
+  two chunks leaves the tail in the buffer; the next send writes it before its own line (in `poll_ready` past the
+  backpressure boundary, `:263-268`, or in `poll_flush`).
+- `close()`: at `2d77786` it returns `Ok(())` (`sink_stream.rs:48-50`) and the sink is dropped with the transport after
+  the serve loop's `close()` (`service.rs:2166`), so the tail is lost: `implso`, the model of `implfo`. With `0b48ab7`
+  it flushes the sink first, bounded by 500 ms (`sink_stream.rs:48-59`, `transport.rs:80-94`): `implsf`, the model of
+  `implff`, with the same assumptions. The bound covers the flush, not the sink's lock; no send holds it then, since the
+  serve loop drops the pending progress futures and aborts and joins its spawned sends before `close()`
+  (`service.rs:2153-2166`). `service.rs` and `server.rs` are unchanged from `50fc08a` to `2d77786`.
+
+`implso/implsf ⊆ spec` (`--decide`, reading `s0`); each export's words are byte-identical to the stdio port's
+(`implso` = `implfo`, `implsf` = `implff`; the file md5s differ in the header, which names the selector):
+
+| cell | spec words (md5) | `implso` (main `2d77786`) | `implsf` (`0b48ab7`) |
+|---|---|---|---|
+| `ca,s0,frA` | 2 (`665a0064`) | **violation**, 1 uncovered of 3 (`2f5cfb57`): `Head(progress)`, then `Eof` | conforms, 2 words (`4edb911a`) |
+| `ca,s0,frC` | 2 (`841ebae6`) | **violation**, 1 uncovered of 3 (`1687bf9b`) | conforms, 2 (`e1293719`) |
+| `ca,s0,frD` | 1 (`51e2dbf6`) | conforms, 1 (`c83d487c`) | conforms, 1 (`03ee9d50`) |
+| `ca,s0,frE` | 4 (`02b0b80c`) | conforms, 2 (`a4794b06`) | conforms, 2 (`84c72b9d`) |
+| `cb,s0,frE` | 8 (`d7dfc8f7`) | conforms, 2 (`34ad872c`) | conforms, 2 (`31070f2f`) |
+
+Not covered: a sink that holds an accepted message whole until it is flushed and then writes it in one piece. There
+the abandoned progress notification is lost whole, not cut, and a notification after a cancel may be dropped, so the
+cell's framing rule does not flag it; rmcp's own test (`tests/test_sink_stream_flush.rs`) covers that sink.
+
+From `benchmarks/mcp-cancel/rust`, with `B` and `J` as in "Joins by hand":
+```
+$B export spec --out spec.jsonl  --model fifo -- spec,ca,s0,frA
+$B export impl --out so.jsonl    --model fifo -- implso,ca,s0,frA; $J --decide spec.jsonl so.jsonl   # violation: 1 uncovered of 3
+$B export impl --out sf.jsonl    --model fifo -- implsf,ca,s0,frA; $J --decide spec.jsonl sf.jsonl   # conforms, 0 uncovered
+```
+
 ## Conformance tests for the rmcp fix
 
 Upstream pins: the violating rewrite `impl` follows rust-sdk `165f8fd`; the fix's own tests fail on the pre-fix main
@@ -413,4 +455,5 @@ Upstream pins: the violating rewrite `impl` follows rust-sdk `165f8fd`; the fix'
 |---|---|---|
 | Progress written after `notifications/cancelled` was read (rmcp) | modelcontextprotocol/rust-sdk#1548 (closed) | #1549, merged 2026-12-02 (main `50fc08a`) |
 | A progress frame left partial when its send is abandoned mid-flush (rmcp stdio; introduced by #1549; the frame cell) | modelcontextprotocol/rust-sdk#1557 | #1558, merged 2026-12-03 (`2d777864`); #1557 closed as completed |
+| A message left in the sink when `SinkStreamTransport` closes (rmcp; the review note on #1558; the sink-stream frame cell) | — (pull request only) | to be filed |
 | A request's output written after `notifications/cancelled` was read (java-sdk, modern stdio transport) | to be filed | to be filed |
