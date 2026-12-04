@@ -1,0 +1,4 @@
+AB06 executor calls: [start@null, A@TASK_STATE_INPUT_REQUIRED]
+AB06 answer A: Task[id=fd72f431-f336-4412-b3b8-104ee354c43c, contextId=cc311bba-e1e9-4137-99aa-37f4eaaf4093, status=TaskStatus[state=TASK_STATE_COMPLETED, message=null, timestamp=<timestamp>], artifacts=[], history=[Message[role=ROLE_USER, parts=[TextPart[text=start, metadata=null, mediaType=null]], messageId=m-start, contextId=null, taskId=null, referenceTaskIds=null, metadata=
+AB06 answer B: org.a2aproject.sdk.spec.InvalidRequestError: The input requested by task fd72f431-f336-4412-b3b8-104ee354c43c has already been answered
+AB06 stored state: TASK_STATE_COMPLETED, history: [[TextPart[text=start, metadata=null, mediaType=null]], [TextPart[text=A, metadata=null, mediaType=null]]]

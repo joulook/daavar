@@ -1,0 +1,35 @@
+kind	args	execs	blocked	assert_fail	uncovered	verdict	wall_ms	exit
+export-spec	spec,seq						57	0
+export-rs	sdk,seq						11	0
+join-rs	join-rs-sdk-seq				0	conforms	36	0
+export-rs	fixed,seq						12	0
+join-rs	join-rs-fixed-seq				0	conforms	32	0
+export-rs	nocheck,seq						16	0
+join-rs	join-rs-nocheck-seq				56	violation	37	1
+probe-rev	probe-spec-vs-fixed-seq				525	violation	48	1
+probe-forms	probe-sdk-vs-fixed-seq				9	violation	13	1
+monitor-rs	spec,seq,mon	585	0	0			45	0
+monitor-rs	spec,seq,term	585	0	0			46	0
+monitor-rs	sdk,seq,mon	51	0	0			14	0
+monitor-rs	sdk,seq,term	51	0	0			14	0
+monitor-rs	fixed,seq,mon	60	0	0			14	0
+monitor-rs	fixed,seq,term	60	0	0			15	0
+monitor-rs	nocheck,seq,mon	42	56	56			18	1
+monitor-rs	nocheck,seq,term	98	0	0			17	0
+export-spec	spec,conc						6448	0
+export-rs	sdk,conc						108	0
+join-rs	join-rs-sdk-conc				0	conforms	1751	0
+export-rs	fixed,conc						93	0
+join-rs	join-rs-fixed-conc				0	conforms	1740	0
+export-rs	nocheck,conc						200	0
+join-rs	join-rs-nocheck-conc				924	violation	1841	1
+probe-rev	probe-spec-vs-fixed-conc				34845	violation	3028	1
+probe-forms	probe-sdk-vs-fixed-conc				406	violation	103	1
+monitor-rs	spec,conc,mon	10957	54249	54249			4526	1
+monitor-rs	spec,conc,term	52896	12310	12310			4606	1
+monitor-rs	sdk,conc,mon	185	691	691			84	1
+monitor-rs	sdk,conc,term	876	0	0			83	0
+monitor-rs	fixed,conc,mon	763	0	0			73	0
+monitor-rs	fixed,conc,term	763	0	0			72	0
+monitor-rs	nocheck,conc,mon	94	1544	1544			144	1
+monitor-rs	nocheck,conc,term	1638	0	0			149	0

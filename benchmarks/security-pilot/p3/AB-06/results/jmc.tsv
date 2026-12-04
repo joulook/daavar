@@ -1,0 +1,13 @@
+kind	args	iterations	blocked	assert_fail	wall_ms	exit
+export-java	sdk,seq	51	0		1045	0
+monitor-java	sdk,seq,mon	51	0	0	1067	0
+monitor-java	sdk,seq,term	51	0	0	999	0
+export-java	fixed,seq	51	0		1031	0
+monitor-java	fixed,seq,mon	51	0	0	1013	0
+monitor-java	fixed,seq,term	51	0	0	1017	0
+export-java	sdk,conc	1326	0		8496	0
+monitor-java	sdk,conc,mon	1326	0	1202	5952	1
+monitor-java	sdk,conc,term	1326	0	272	6251	1
+export-java	fixed,conc	454	0		2433	0
+monitor-java	fixed,conc,mon	454	0	0	2251	0
+monitor-java	fixed,conc,term	454	0	0	2283	0

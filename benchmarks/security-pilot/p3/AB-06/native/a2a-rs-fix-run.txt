@@ -1,0 +1,4 @@
+executor calls: [Call { text: "start", stored_state: Some(Submitted) }, Call { text: "B", stored_state: Some(InputRequired) }]
+answer A: Err(A2AError { code: -32004, message: "task 01a2428a-50b0-7682-8a66-f2060d29ead3 has already reached a terminal state", details: None })
+answer B: Ok(Task(Task { id: "01a2428a-50b0-7682-8a66-f2060d29ead3", context_id: "01a2428a-50b0-7682-8a66-f207a59b2db5", status: TaskStatus { state: Completed, message: None, timestamp: Some(<timestamp>) }, artifacts: None, history: Some([Message { message_id: "01a2428a-50b0-7682-
+stored state Completed, history ["start", "B"]

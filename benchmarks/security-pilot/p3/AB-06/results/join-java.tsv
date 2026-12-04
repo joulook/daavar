@@ -1,0 +1,7 @@
+kind	args	uncovered	verdict	wall_ms	exit
+join-java	join-java-sdk-seq	0	conforms	37	0
+join-java	join-java-fixed-seq	0	conforms	35	0
+probe-forms	probe-java-sdk-vs-fixed-seq	0	conforms	16	0
+join-java	join-java-sdk-conc	60	violation	1837	1
+join-java	join-java-fixed-conc	0	conforms	1788	0
+probe-forms	probe-java-sdk-vs-fixed-conc	898	violation	117	1

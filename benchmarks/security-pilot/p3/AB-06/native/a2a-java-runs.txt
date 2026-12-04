@@ -1,0 +1,8 @@
+a2a-java-1: [ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.607 s <<< FAILURE! exit=1
+a2a-java-2: [ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.615 s <<< FAILURE! exit=1
+a2a-java-3: [ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.652 s <<< FAILURE! exit=1
+a2a-java-fix-1: [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.431 s exit=0
+a2a-java-fix-2: [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.463 s exit=0
+a2a-java-fix-3: [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.413 s exit=0
+a2a-java-suite: [ERROR] Tests run: 661, Failures: 1, Errors: 0, Skipped: 0 exit=1
+a2a-java-fix-suite: [INFO] Tests run: 661, Failures: 0, Errors: 0, Skipped: 0 exit=0

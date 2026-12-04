@@ -1,0 +1,4 @@
+executor calls: [Call { text: "start", stored_state: Some(Submitted) }, Call { text: "A", stored_state: Some(InputRequired) }, Call { text: "B", stored_state: Some(InputRequired) }]
+answer A: Ok(Task(Task { id: "01a24288-c63c-7234-b4c7-ad0bea21afd7", context_id: "01a24288-c63c-7234-b4c7-ad0ce1b529f4", status: TaskStatus { state: Completed, message: None, timestamp: Some(<timestamp>) }, artifacts: None, history: Some([Message { message_id: "01a24288-c63c-7234-
+answer B: Ok(Task(Task { id: "01a24288-c63c-7234-b4c7-ad0bea21afd7", context_id: "01a24288-c63c-7234-b4c7-ad0ce1b529f4", status: TaskStatus { state: Completed, message: None, timestamp: Some(<timestamp>) }, artifacts: None, history: Some([Message { message_id: "01a24288-c63c-7234-
+stored state Completed, history ["start", "B"]
