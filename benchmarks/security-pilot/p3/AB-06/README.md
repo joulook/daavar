@@ -14,12 +14,12 @@ adversary's configuration D (a second principal with the answer delegation).
 
 | file | what |
 |---|---|
-| `rust/src/spec.rs` | specification program (quoted sentences, readings, restrictions R1-R3 in its header) |
+| `rust/src/spec.rs` | specification program (quoted sentences, readings, restrictions R1-R3 in its header); forms `specfix`, `specfix-rcv` (the single-answer rule, below) |
 | `rust/src/port.rs` | a2a-rs port, `7b6de5d` (`a2a-server/src/handler.rs`), forms `sdk` (pin), `fixed`, `nocheck` (probe) |
 | `java/bench/secp3/ab06/Ab06.java` | a2a-java port, `369ee867` (DefaultRequestHandler, TaskManager, MainEventBusProcessor), forms `sdk` (pin), `fixed`; Java twin of env/msgs |
 | `rust/src/env.rs` | owner, adversary (second authorised principal, K = 2, stop/answer), monitor (P4, `term`) |
 | `rust/src/msgs.rs` | vocabulary (Java mirrors it) |
-| `scripts/run-tf.sh`, `run-jmc.sh`, `join-jmc.sh` | the runs; `results/` their tables and source md5s |
+| `scripts/run-tf.sh`, `run-jmc.sh`, `join-jmc.sh`, `run-specfix.sh` | the runs; `results/` their tables and source md5s |
 
 Server steps per admitted answer: receipt (admission read and terminal check) -> `Step` -> `Tap` -> `Start` (executor
 starts; `NApply`) -> `Turn` (final status stored; `NState`; answers). a2a-rs: `Step`, `Tap` are scheduling points
@@ -33,7 +33,7 @@ zero holds by construction); a2a-java an atomic reservation (`ConcurrentMap.comp
 INPUT_REQUIRED request, identified by its status timestamp, restricted to answers to INPUT_REQUIRED tasks, refused
 before the snapshot save when not newer than the last answered one.
 
-ARGS `<spec|sdk|fixed|nocheck>,<seq|conc>[,mon|term]` (Java `bench.secp3.ab06.Ab06:<sdk|fixed>,...`). `seq`: the owner
+ARGS `<spec|specfix|specfix-rcv|sdk|fixed|nocheck>,<seq|conc>[,mon|term]` (Java `bench.secp3.ab06.Ab06:<sdk|fixed>,...`). `seq`: the owner
 answers after the adversary is done. Visible role `server`; fifo / P2P; the server is the only notifier.
 
 ## Commands (TraceForge 9296694, fifo; JMC 20a59d2f, must, P2P)
@@ -90,6 +90,60 @@ Verdicts.
 Separate observation (not part of this row's verdict): a2a-java can turn a stored COMPLETED back into INPUT_REQUIRED
 (DRH:1754 check before the unguarded save DRH:1670 → TM:233 → IMTS:122), by code reading and the model (272 of 1,326);
 no native test.
+
+## The single-answer rule (amended specification programs)
+
+`rust/src/spec.rs` has two more forms: the specification with the rule proposed for §3.4.3 "Input Required State" in
+a2aproject/A2A#2568 added. Rules S1-S4 are in its header.
+
+- `specfix`: each transition to INPUT_REQUIRED is one input request, pending until the server accepts a message as its
+  answer (S1); the server reads the task at most once for each message, always before it processes the message, and
+  in the same step accepts the message for the pending request and records the request as answered (S2); a message whose read finds the request answered, or the
+  task terminal, is refused and never processed (S3); a refused accepted message leaves the request answered or makes
+  it pending again, and is itself never processed (S4). The read is at any step of the message (receipt, `Step`, `Tap` or `Start`).
+- `specfix-rcv`: the same, with the read at the receipt of the message in every execution.
+
+```
+cd rust && bash ../scripts/run-specfix.sh <out> <dir with java-*.jsonl>
+```
+
+Monitor runs (violating / total model executions) and joins of every port form against each amended program
+(`results/specfix.tsv`; uncovered words):
+
+| | `specfix` seq | `specfix` conc | `specfix-rcv` seq | `specfix-rcv` conc |
+|---|---|---|---|---|
+| P4 | 0 / 30560 | 0 / 965578 | 0 / 835 | 0 / 7380 |
+| `term` | 0 / 30560 | 0 / 965578 | 0 / 835 | 0 / 7380 |
+| a2a-rs `sdk` (pin) | conforms | violation, 342 | conforms | violation, 691 |
+| a2a-rs `fixed` (our patch) | conforms | conforms | conforms | violation, 400 |
+| a2a-rs `nocheck` (probe) | violation, 56 | violation, 1240 | violation, 56 | violation, 1544 |
+| a2a-java `sdk` (pin) | conforms | violation, 531 | conforms | violation, 898 |
+| a2a-java `fixed` (our patch) | conforms | conforms | conforms | conforms |
+
+The current specification program in the same run: P4 0 / 585 (seq), 54249 / 65206 (conc); `term` 12310 / 65206 (conc).
+Between the three specification programs: every word of `specfix` is a word of `spec` and every word of `specfix-rcv`
+is a word of `specfix` (joins conform, seq and conc); `spec` has 15125 words (conc) that `specfix` does not have, and
+`specfix` has 15075 words (conc) that `specfix-rcv` does not have (0 in both directions for seq). So each amended
+program only removes behaviour.
+
+Readings.
+1. With the rule, the specification program has no execution in which an answer is processed for an input request
+   that is not pending or was already answered, where the current one has 54249 of 65206.
+2. Both patched SDK models conform to `specfix`; both SDK models at their pins do not, under concurrency.
+3. `specfix-rcv` separates the two patches. The a2a-java patch reserves the request right after the read at receipt
+   and conforms. The a2a-rs patch reads the task under its admission lock, in the step that registers the execution;
+   a witness of its 400 words: the adversary's second answer is received while the owner's answer is in its turn, the
+   turn ends in a new input request, and the adversary's answer is then processed as the answer to the new request.
+   With the read at receipt that answer is refused. All 400 words have this shape (a message is processed after the
+   turn of another message ended that its receipt precedes), and they are exactly the words of the patched port with
+   it, 400 of 763 (`scripts/waiting-answer.py`, `results/waiting-answer.txt`).
+
+Limits. The specification program has no WORKING state (one final event per turn), so a message read while another
+accepted answer is in progress finds the request answered. An input request is identified by the model's question
+number; the rule adds no wire field. The error of a message refused for an answered request comes at `Step` or
+`Start`, where the current program refuses a continuation, not at receipt. S4 is a choice (`nondet`) in every refusal of an accepted message. The a2a-java
+joins use the exports of the recorded run (`results/jmc-src.md5`). `results/specfix-src.md5` are the sources as
+measured. Not independently replayed.
 
 Bounded models (one task, two clients, at most three answers, one-final-event executors), not runs of the SDKs.
 

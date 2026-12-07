@@ -97,7 +97,7 @@ pub fn server(args: Args, mon: ThreadId) {
                         Prog::Sdk => !running,
                         Prog::Fixed => !running && store != 0,
                         Prog::Nocheck => true,
-                        Prog::Spec => unreachable!(),
+                        Prog::Spec | Prog::SpecFix | Prog::SpecFixRcv => unreachable!(),
                     };
                     if ok {
                         running = true;

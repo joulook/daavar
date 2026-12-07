@@ -3,8 +3,10 @@
 //! benchmark binary (`traceforge::program`). Structure copied from pilot row 3
 //! (`benchmarks/security-pilot/row3/rust/src/main.rs`, Daavar main 9af88e0).
 //!
-//! ARGS: `<spec|sdk|fixed|nocheck>,<seq|conc>[,mon|term]`
-//! - the spec side runs only `spec`; the impl side runs any (so the monitor runs on the spec too);
+//! ARGS: `<spec|specfix|specfix-rcv|sdk|fixed|nocheck>,<seq|conc>[,mon|term]`
+//! - the spec side runs only `spec`, `specfix` (the specification with the single-answer rule added)
+//!   and `specfix-rcv` (the same with the read of the task at the receipt of each message);
+//!   the impl side runs any (so the monitor runs on the specification programs too);
 //! - `mon` turns on P4, `term` the terminal-finality strengthening (monitor runs:
 //!   `count impl --assertions-as-err`); exports leave both off.
 //!
@@ -22,12 +24,13 @@ use env::{named, parse, usage, Prog};
 
 fn entry(a: &[String], spec_side: bool) -> traceforge::program::Entry {
     let args = parse(a);
-    if spec_side && args.prog != Prog::Spec {
-        usage("the spec side runs only `spec`".to_string());
+    let is_spec = matches!(args.prog, Prog::Spec | Prog::SpecFix | Prog::SpecFixRcv);
+    if spec_side && !is_spec {
+        usage("the spec side runs only `spec`, `specfix` and `specfix-rcv`".to_string());
     }
     Arc::new(move || {
         let mon = named("monitor", move || env::monitor(args));
-        if args.prog == Prog::Spec {
+        if is_spec {
             named("server", move || spec::server(args, mon));
         } else {
             named("server", move || port::server(args, mon));

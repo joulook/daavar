@@ -1,0 +1,7 @@
+26c65ae5b1c110bec01bb50578a8184d  src/env.rs
+82fcfb2e804c6bc75762653d957b99a8  src/main.rs
+52ade65d2ad75c9d01a7d37ca939c2ac  src/msgs.rs
+0b9b69f3c4e90cc78616a3452a2f8456  src/port.rs
+d37d4304ad96a546fea1dd583da08406  src/spec.rs
+81d10579ff84898e6eede92943d7f208  ../scripts/run-specfix.sh
+ec3e22a742667a116720bddd7aebd9f2  ../scripts/waiting-answer.py

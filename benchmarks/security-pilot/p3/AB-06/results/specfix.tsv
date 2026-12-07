@@ -1,0 +1,59 @@
+kind	args	execs	blocked	assert_fail	uncovered	verdict	wall_ms	exit
+monitor	spec,seq,mon	585	0	0			56	0
+monitor	spec,seq,term	585	0	0			48	0
+export-spec	spec,seq						57	0
+export-impl	spec,seq						55	0
+monitor	specfix,seq,mon	30560	0	0			1799	0
+monitor	specfix,seq,term	30560	0	0			1805	0
+export-spec	specfix,seq						2532	0
+export-impl	specfix,seq						2540	0
+monitor	specfix-rcv,seq,mon	835	0	0			61	0
+monitor	specfix-rcv,seq,term	835	0	0			58	0
+export-spec	specfix-rcv,seq						74	0
+export-impl	specfix-rcv,seq						96	0
+export-impl	sdk,seq						20	0
+export-impl	fixed,seq						22	0
+export-impl	nocheck,seq						30	0
+join	specfix-vs-spec-seq				0	conforms	56	0
+join	spec-vs-specfix-seq				0	conforms	53	0
+join	specfix-rcv-vs-specfix-seq				0	conforms	55	0
+join	specfix-vs-specfix-rcv-seq				0	conforms	55	0
+join	rs-sdk-vs-specfix-seq				0	conforms	35	0
+join	rs-fixed-vs-specfix-seq				0	conforms	53	0
+join	rs-nocheck-vs-specfix-seq				56	violation	38	1
+join	java-sdk-vs-specfix-seq				0	conforms	34	0
+join	java-fixed-vs-specfix-seq				0	conforms	33	0
+join	rs-sdk-vs-specfix-rcv-seq				0	conforms	37	0
+join	rs-fixed-vs-specfix-rcv-seq				0	conforms	34	0
+join	rs-nocheck-vs-specfix-rcv-seq				56	violation	38	1
+join	java-sdk-vs-specfix-rcv-seq				0	conforms	35	0
+join	java-fixed-vs-specfix-rcv-seq				0	conforms	36	0
+monitor	spec,conc,mon	10957	54249	54249			4531	1
+monitor	spec,conc,term	52896	12310	12310			4655	1
+export-spec	spec,conc						6477	0
+export-impl	spec,conc						6544	0
+monitor	specfix,conc,mon	965578	0	0			62175	0
+monitor	specfix,conc,term	965578	0	0			61795	0
+export-spec	specfix,conc						87181	0
+export-impl	specfix,conc						87241	0
+monitor	specfix-rcv,conc,mon	7380	0	0			436	0
+monitor	specfix-rcv,conc,term	7380	0	0			434	0
+export-spec	specfix-rcv,conc						631	0
+export-impl	specfix-rcv,conc						623	0
+export-impl	sdk,conc						108	0
+export-impl	fixed,conc						93	0
+export-impl	nocheck,conc						202	0
+join	specfix-vs-spec-conc				0	conforms	2670	0
+join	spec-vs-specfix-conc				15125	violation	3207	1
+join	specfix-rcv-vs-specfix-conc				0	conforms	1198	0
+join	specfix-vs-specfix-rcv-conc				15075	violation	1676	1
+join	rs-sdk-vs-specfix-conc				342	violation	1009	1
+join	rs-fixed-vs-specfix-conc				0	conforms	1006	0
+join	rs-nocheck-vs-specfix-conc				1240	violation	1110	1
+join	java-sdk-vs-specfix-conc				531	violation	1041	1
+join	java-fixed-vs-specfix-conc				0	conforms	1004	0
+join	rs-sdk-vs-specfix-rcv-conc				691	violation	301	1
+join	rs-fixed-vs-specfix-rcv-conc				400	violation	284	1
+join	rs-nocheck-vs-specfix-rcv-conc				1544	violation	389	1
+join	java-sdk-vs-specfix-rcv-conc				898	violation	321	1
+join	java-fixed-vs-specfix-rcv-conc				0	conforms	252	0

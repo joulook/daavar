@@ -22,6 +22,10 @@ pub const K_STEPS: usize = 2;
 pub enum Prog {
     /// The specification program (`spec.rs`).
     Spec,
+    /// The specification program with the single-answer rule added (`spec.rs`, "The amended program").
+    SpecFix,
+    /// The amended program with the read of the task at the receipt of each message (`spec.rs`).
+    SpecFixRcv,
     /// a2a-rs port, the form at the pin: terminal check at admission, in-progress guard at start.
     Sdk,
     /// a2a-rs port, hardened: guard and re-check of the stored question in the start step.
@@ -41,7 +45,7 @@ pub struct Args {
     pub term: bool,
 }
 
-pub const USAGE: &str = "usage: <bin> <subcommand> [options] -- <spec|sdk|fixed|nocheck>,<seq|conc>[,mon|term]";
+pub const USAGE: &str = "usage: <bin> <subcommand> [options] -- <spec|specfix|specfix-rcv|sdk|fixed|nocheck>,<seq|conc>[,mon|term]";
 
 pub fn usage(why: String) -> ! {
     eprintln!("{why}\n{USAGE}");
@@ -58,6 +62,8 @@ pub fn parse(a: &[String]) -> Args {
     }
     let prog = match f[0] {
         "spec" => Prog::Spec,
+        "specfix" => Prog::SpecFix,
+        "specfix-rcv" => Prog::SpecFixRcv,
         "sdk" => Prog::Sdk,
         "fixed" => Prog::Fixed,
         "nocheck" => Prog::Nocheck,
