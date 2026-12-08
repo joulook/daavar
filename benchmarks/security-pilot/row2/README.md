@@ -115,8 +115,8 @@ file's two tests run in parallel (the pin passes). It is caused by the patch, pe
 experiment: the patched `close()` waits for the worker, whose quit log (worker.rs:236) then fires on the other
 test's thread, which has no subscriber; tracing-core 0.1.36 caches `Interest::never` for that shared callsite, so the
 DEBUG event the test expects is lost. It is a test-harness artifact: with its own `set_default(registry())` the test
-passed 5/5 in parallel. A second independent review holds the causation unproved from the test's structure alone. An upstream
-PR would adjust the test to its own registry.
+passed 5/5 in parallel. A second independent review holds the causation unproved from the test's structure alone. The upstream
+pull request, modelcontextprotocol/rust-sdk#1602, adjusts the test to its own registry.
 
 ## Limits
 
