@@ -1,0 +1,52 @@
+== wait,seq
+blocked words: 5, a reply waiting for a turn that asked: 5, other: 0
+== bounded,seq
+blocked words: 0, a reply waiting for a turn that asked: 0, other: 0
+== wait,conc
+blocked words: 37, a reply waiting for a turn that asked: 37, other: 0
+== bounded,conc
+blocked words: 0, a reply waiting for a turn that asked: 0, other: 0
+== waiting-answer: bounded,conc vs specfix-rcv
+uncovered words: 170, with the shape: 146
+words: 633, with the shape: 146
+== delayed-error: wait,seq vs specfix-rcv
+uncovered words: 5, blocked: 5, waiting answer: 0, delayed error: 0, both: 0, neither: 0
+== delayed-error: bounded,seq vs specfix-rcv
+uncovered words: 0, blocked: 0, waiting answer: 0, delayed error: 0, both: 0, neither: 0
+== delayed-error: wait,conc vs specfix-rcv
+uncovered words: 183, blocked: 37, waiting answer: 146, delayed error: 0, both: 0, neither: 0
+== delayed-error: bounded,conc vs specfix-rcv
+uncovered words: 170, blocked: 0, waiting answer: 146, delayed error: 24, both: 0, neither: 0
+== mutant m1
+--- src/port.rs
++++ mutant/src/port.rs
+@@ -516,8 +516,6 @@
+                     }
+                     if bounded {
+                         e.turn = WTurn::Published;
+-                        e.deadline_sent = true;
+-                        arm(req);
+                     }
+                     match (0..3usize).nondet() {
+                         0 => tick(req, Tk::End),
+== mutant m2
+--- src/port.rs
++++ mutant/src/port.rs
+@@ -447,7 +447,7 @@
+                         Some(e) => match e.turn {
+                             WTurn::Working => Ret::Refuse,
+                             WTurn::Asked => Ret::Wait,
+-                            WTurn::Published if e.expired => Ret::Refuse,
++                            WTurn::Published if e.expired => Ret::Pass,
+                             WTurn::Published => Ret::Wait,
+                         },
+                     };
+@@ -567,7 +567,7 @@
+                     Tk::Deadline => {
+                         e.deadline_sent = false;
+                         e.expired = true;
+-                        release(&mut waiter, false);
++                        release(&mut waiter, true);
+                     }
+                 }
+             }

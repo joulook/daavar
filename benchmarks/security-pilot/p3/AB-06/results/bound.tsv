@@ -1,0 +1,51 @@
+kind	args	execs	blocked	assert_fail	words	uncovered	verdict	wall_ms	exit
+monitor	wait,seq,mon	13351	63	0				2190	0
+monitor	wait,seq,term	13351	63	0				2087	0
+plain	wait,seq	13351	63	0				2066	0
+export-impl	wait,seq				101			2294	0
+monitor	bounded,seq,mon	56881	0	0				9945	0
+monitor	bounded,seq,term	56881	0	0				9987	0
+plain	bounded,seq	56881	0	0				10107	0
+export-impl	bounded,seq				110			13850	0
+export-spec	spec,seq				585			56	0
+join	rs-wait-vs-spec-seq					5	violation	40	1
+join	rs-bounded-vs-spec-seq					0	conforms	32	0
+export-spec	specfix,seq				585			2672	0
+join	rs-wait-vs-specfix-seq					5	violation	49	1
+join	rs-bounded-vs-specfix-seq					0	conforms	51	0
+export-spec	specfix-rcv,seq				585			75	0
+join	rs-wait-vs-specfix-rcv-seq					5	violation	38	1
+join	rs-bounded-vs-specfix-rcv-seq					0	conforms	36	0
+export-impl	sdk,seq				51			17	0
+export-impl	fixed,seq				60			17	0
+monitor	wait,conc,mon	77987	529	0				14845	0
+monitor	wait,conc,term	77987	529	0				14149	0
+plain	wait,conc	77987	529	0				14692	0
+export-impl	wait,conc				600			17787	0
+monitor	bounded,conc,mon	301119	0	0				60474	0
+monitor	bounded,conc,term	301119	0	0				62007	0
+plain	bounded,conc	301119	0	0				56570	0
+export-impl	bounded,conc				633			57205	0
+export-spec	spec,conc				35608			4921	0
+join	rs-wait-vs-spec-conc					37	violation	1249	1
+join	rs-bounded-vs-spec-conc					0	conforms	1293	0
+export-spec	specfix,conc				20483			65418	0
+join	rs-wait-vs-specfix-conc					37	violation	700	1
+join	rs-bounded-vs-specfix-conc					0	conforms	727	0
+export-spec	specfix-rcv,conc				5408			452	0
+join	rs-wait-vs-specfix-rcv-conc					183	violation	204	1
+join	rs-bounded-vs-specfix-rcv-conc					170	violation	195	1
+export-impl	sdk,conc				876			111	0
+export-impl	fixed,conc				763			134	0
+monitor	sdk,conc,mon	185	691	691				122	1
+monitor	fixed,conc,mon	763	0	0				62	0
+monitor	fixed,seq,mon	60	0	0				13	0
+monitor	spec,conc,mon	10957	54249	54249				3542	1
+mutant-m1	bounded,seq,mon	13351	63	0				2228	0
+mutant-m1	bounded,seq	13351	63	0				2061	0
+mutant-m1	bounded,conc,mon	77987	529	0				16496	0
+mutant-m1	bounded,conc	77987	529	0				15477	0
+mutant-m2	bounded,seq,mon	375226	21000	21000				78845	1
+mutant-m2	bounded,seq	396226	0	0				90960	0
+mutant-m2	bounded,conc,mon	2031200	114904	114904				388615	1
+mutant-m2	bounded,conc	2146104	0	0				373064	0

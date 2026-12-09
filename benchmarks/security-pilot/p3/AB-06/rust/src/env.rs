@@ -1,7 +1,8 @@
 //! The environment of row AB-06, shared by the specification and the port: arguments, the owner
 //! (an honest client), the adversary (second authorised principal, K = 2), the monitor (property
 //! P4 of the adversary note, and the `term` strengthening), and the server's helpers. Identical,
-//! event for event, in `java/bench/secp3/ab06/Ab06.java`.
+//! event for event, in `java/bench/secp3/ab06/Ab06.java`, except for the forms `wait` and `bounded`
+//! (Rust only), whose clients tag their `Answer`.
 //!
 //! Copied from pilot row 3 (`benchmarks/security-pilot/row3/rust/src/env.rs`, Daavar main 9af88e0):
 //! `parse`/`usage`/`named`, `Peers`, `note`, `Inbox`, the shape of `owner` (sequential schedule via
@@ -10,9 +11,9 @@
 //! no `observe` (the adversary is seeded with the task id, as config D's delegation), the monitor.
 
 use traceforge::thread::{self, ThreadId};
-use traceforge::{recv_msg_block, send_msg, send_msg_as, Nondet, Visibility};
+use traceforge::{recv_msg_block, send_msg, send_msg_as, send_tagged_msg, Nondet, Visibility};
 
-use crate::msgs::{Msg, Principal, ADV_REQ0, OWNER_REQ};
+use crate::msgs::{Msg, Principal, ADV_REQ0, OWNER_REQ, TAG_ANSWER};
 
 /// The adversary's bound K.
 pub const K_STEPS: usize = 2;
@@ -32,6 +33,18 @@ pub enum Prog {
     Fixed,
     /// a2a-rs port without the terminal check and the guard (the monitor's non-vacuity probe).
     Nocheck,
+    /// a2a-rs port, a2aproject/a2a-rs#620 at 5b1c23e: a reply to a turn that asked for input waits,
+    /// without bound, for the turn to end its stream (port.rs, "The reply wait").
+    Wait,
+    /// a2a-rs port, a2aproject/a2a-rs#620 with the bounded grace: the wait ends at the grace's deadline.
+    Bounded,
+}
+
+impl Prog {
+    /// The forms of the reply wait (port.rs, "The reply wait").
+    pub fn waits(self) -> bool {
+        matches!(self, Prog::Wait | Prog::Bounded)
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -45,7 +58,7 @@ pub struct Args {
     pub term: bool,
 }
 
-pub const USAGE: &str = "usage: <bin> <subcommand> [options] -- <spec|specfix|specfix-rcv|sdk|fixed|nocheck>,<seq|conc>[,mon|term]";
+pub const USAGE: &str = "usage: <bin> <subcommand> [options] -- <spec|specfix|specfix-rcv|sdk|fixed|nocheck|wait|bounded>,<seq|conc>[,mon|term]";
 
 pub fn usage(why: String) -> ! {
     eprintln!("{why}\n{USAGE}");
@@ -67,6 +80,8 @@ pub fn parse(a: &[String]) -> Args {
         "sdk" => Prog::Sdk,
         "fixed" => Prog::Fixed,
         "nocheck" => Prog::Nocheck,
+        "wait" => Prog::Wait,
+        "bounded" => Prog::Bounded,
         x => usage(format!("unknown program `{x}`")),
     };
     let seq = match f[1] {
@@ -117,6 +132,16 @@ pub fn answer(p: &Peers, to: Principal, m: Msg) {
     }
 }
 
+/// A client's `Answer`: tagged `TAG_ANSWER` for the forms of the reply wait (their admission lock
+/// gates it), untagged otherwise (every other form's execution unchanged).
+fn send_answer(args: Args, srv: ThreadId, m: Msg) {
+    if args.prog.waits() {
+        send_tagged_msg(srv, TAG_ANSWER, m);
+    } else {
+        send_msg(srv, m);
+    }
+}
+
 /// A buffered inbox (blocking receive of the first message satisfying `pred`, keeping others).
 pub struct Inbox(pub Vec<Msg>);
 impl Inbox {
@@ -145,7 +170,7 @@ fn owner(args: Args, srv: ThreadId) {
     if args.seq {
         inbox.take(|m| *m == Msg::AdvDone);
     }
-    send_msg(srv, Msg::Answer { req: OWNER_REQ, from: Principal::Owner });
+    send_answer(args, srv, Msg::Answer { req: OWNER_REQ, from: Principal::Owner });
     inbox.take(replied(OWNER_REQ));
     send_msg(srv, Msg::Bye { from: Principal::Owner });
 }
@@ -163,7 +188,7 @@ fn adversary(args: Args, srv: ThreadId, owner: ThreadId) {
         }
         let req = next;
         next += 1;
-        send_msg(srv, Msg::Answer { req, from: Principal::Adv });
+        send_answer(args, srv, Msg::Answer { req, from: Principal::Adv });
         inbox.take(replied(req));
     }
     if args.seq {
