@@ -1,0 +1,82 @@
+# rmcp-timeout-cancel: one tools/call of an rmcp client with a request timeout, under two readings of
+# "believed to still be in-progress" (README.md).
+name = "rmcp-timeout-cancel"
+model = "fifo"
+
+[programs.spec]
+kind = "spec"
+lang = "rust"
+side = "spec"
+args = ["spec", "{reading}"]
+
+# rmcp at rust-sdk main 3727335; takes no reading
+[programs.rust]
+kind = "impl"
+lang = "rust"
+side = "impl"
+args = ["impl"]
+
+# rmcp with the proposed fix; takes no reading
+[programs.fixed]
+kind = "impl"
+lang = "rust"
+side = "impl"
+args = ["fixed"]
+
+[programs.mutant1]
+kind = "mutant"
+reference = "spec"
+lang = "rust"
+side = "impl"
+args = ["mutant1", "{reading}"]
+
+[programs.mutant2]
+kind = "mutant"
+reference = "spec"
+lang = "rust"
+side = "impl"
+args = ["mutant2", "{reading}"]
+
+# breaks the second clause only
+[programs.mutant3]
+kind = "mutant"
+reference = "spec"
+lang = "rust"
+side = "impl"
+args = ["mutant3", "{reading}"]
+
+[scenarios.issued]
+visible = ["client", "server"]
+programs = ["spec", "rust", "fixed", "mutant1", "mutant2"]
+directions = ["rust<=spec", "fixed<=spec", "mutant1<=spec", "mutant2<=spec"]
+
+[scenarios.issued.matrix]
+reading = ["issued"]
+label = "{reading}"
+
+[scenarios.in-progress]
+visible = ["client", "server"]
+programs = ["spec", "rust", "fixed", "mutant1", "mutant2", "mutant3"]
+directions = ["rust<=spec", "fixed<=spec", "mutant1<=spec", "mutant2<=spec", "mutant3<=spec"]
+
+[scenarios.in-progress.matrix]
+reading = ["in-progress"]
+label = "{reading}"
+
+[check]
+mode = "offline"
+decide_budget = 1000000
+witness_limit = 20
+witness_nearest = 3
+merge = false
+threads = 1
+seed = 1
+
+[budgets]
+export_timeout_s = 600
+join_timeout_s = 600
+java_xmx = "4g"
+mem_cap_gb = 0
+
+[tools]
+traceforge = "../../traceforge"
