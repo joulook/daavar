@@ -329,7 +329,7 @@ with the reproduction commands above:
 | Ending a task stream with an error after an accepted cancel | [A2A#2496](https://github.com/a2aproject/A2A/issues/2496) | awaiting the maintainers' choice |
 | From when a task id is valid | [A2A#2497](https://github.com/a2aproject/A2A/issues/2497) | [A2A#2502](https://github.com/a2aproject/A2A/pull/2502) |
 | A task kept after a Message answer ("no task tracking") | [A2A#2498](https://github.com/a2aproject/A2A/issues/2498) | awaiting the maintainers' choice |
-| A cancel between turns does not broadcast the Canceled status to the open subscriptions (a2a-rs, experiment 6) | [a2a-rs#617](https://github.com/a2aproject/a2a-rs/issues/617) | [a2a-rs#618](https://github.com/a2aproject/a2a-rs/pull/618) |
+| A cancel between turns does not broadcast the Canceled status to the open subscriptions (a2a-rs, experiment 6) | [a2a-rs#617](https://github.com/a2aproject/a2a-rs/issues/617) | [a2a-rs#618](https://github.com/a2aproject/a2a-rs/pull/618), merged 2026-12-06 (commit `45cee033`) |
 
 The two a2a-rs pull requests, #587 and #588, were rebased onto upstream main `e7d507b`. The `fork tf:N` citations
 in `rust/src/imp_fixed.rs` are lines of the rebased task-first patch; a re-check of both Rust rewrites against

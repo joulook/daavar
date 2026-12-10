@@ -108,10 +108,11 @@ only), `results/native-java/` (the a2a-java native test outputs, timestamps mask
 - `native/java/CancelLateArtifactPushTest.java` (server-common test; `native-runs.sh`): the agent adds an artifact
   after `onCancelTask` returned; a recording PushNotificationSender, so the result is recorded where events are handed
   to the push sender (no push configuration, so no webhook POST). It asserts P' (CANCELED exempt), the claim of fix
-  (a) only. Fix: `fix-artifact-after-final.patch` (part (a)). 15 of 15 trials (3 runs of 5) at the pin, 0 of 15 with
-  fix (a); the replay ran 3 runs of 15 trials with the same outcome (15 of 15 each, 0 of 15 each). The server-common
-  suite with (a): 670 run, 5 failures = the X test below (fix (a) does not address it); without the X test: 665 run,
-  0 failures.
+  (a) only. Fix: `fix-artifact-after-final.patch` (part (a), in the form merged upstream, see Upstream). 15 of 15
+  trials (3 runs of 5) at the pin, 0 of 15 with fix (a). The server-common suite with (a): 670 run, 5 failures = the
+  X test below (fix (a) does not address it); without the X test: 665 run, 0 failures. The runs with (a) were repeated
+  on 2026-12-10 with the merged form and these are their counts; the first form of the patch gave the same counts,
+  and the replay, with the first form, ran 3 runs of 15 trials with the same outcome (15 of 15 each, 0 of 15 each).
 - `native/java/CancelNotCancelableYetCanceledTest.java`: the separate observation X (CancelTask throws
   TaskNotCancelableError, "current state: TASK_STATE_WORKING", and the task then ends CANCELED): 15 of 15 at the pin
   and 15 of 15 with (a); the replay ran 3 runs of 15 trials, all "WORKING; final CANCELED; ordered=true". Not property
@@ -119,6 +120,23 @@ only), `results/native-java/` (the a2a-java native test outputs, timestamps mask
 - Only server-common is built from the pin; sibling modules (a2a-java-sdk-spec, -spec-grpc, -jsonrpc-common,
   -http-client, -http-client-vertx, -client-transport-jsonrpc, -common) come from cached 1.5.2.Final-SNAPSHOT jars of
   2026-11-22.
+
+## Upstream
+
+Both findings were reported on 2026-12-05, each with reproduction commands from this directory:
+
+| Finding | Issue | Pull request |
+|---|---|---|
+| After the acknowledged cancel, an artifact is still persisted on the CANCELED task and handed to the push sender (a2a-java) | [a2a-java#1391](https://github.com/a2aproject/a2a-java/issues/1391) | [a2a-java#1392](https://github.com/a2aproject/a2a-java/pull/1392), merged 2026-12-10 (commit `0c49c3e6`) |
+| After the acknowledged cancel, the server can still deliver task data to the client's webhook (a2a-rs) | [a2a-rs#622](https://github.com/a2aproject/a2a-rs/issues/622) | [a2a-rs#623](https://github.com/a2aproject/a2a-rs/pull/623) |
+
+The merged a2a-java change is fix (a) with one exemption added in the pull request: the refusal applies only to an
+artifact produced on the node itself (`!isReplicated`). With a shared TaskStore a replicated artifact can arrive after
+the final state is stored, and the first form refused it. The model has one node and no replication, so the exemption
+is outside it. `native/java/fix-artifact-after-final.patch` is the merged change to `TaskManager.java`, applied to
+the pin, and the native counts with (a) above are with it. The merged commit also carries
+`CancelLateArtifactPushTest`. Fix (b) and the observation X are not part of the merged change: at the POST, an
+artifact handed over before the cancel can still be delivered after the acknowledgement (the javafixa column).
 
 ## Limits
 

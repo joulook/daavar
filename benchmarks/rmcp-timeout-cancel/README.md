@@ -87,6 +87,16 @@ client: s CallTool{1}, r Error{1}, s Cancelled{1}, s CloseStdin
 
 The client reads the response for request 1 and then sends the cancellation for request 1.
 
+## Upstream
+
+The finding was reported to the rmcp project on 2026-12-09, with the commands of this directory:
+
+| Finding | Issue | Pull request |
+|---|---|---|
+| A client sends `notifications/cancelled` for a request whose response it has already read (rmcp) | [rust-sdk#1621](https://github.com/modelcontextprotocol/rust-sdk/issues/1621) | [rust-sdk#1622](https://github.com/modelcontextprotocol/rust-sdk/pull/1622) |
+
+The pull request carries the change that `fixed` models.
+
 ## Limits
 
 - The rewrite collapses the caller's task and the service task into one process; their interleavings are the
