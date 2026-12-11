@@ -162,7 +162,7 @@ turn to end its stream. Two more a2a-rs port forms (`rust/src/port.rs`, section 
 step to the handler lines and the abstractions):
 
 - `wait`: the pull request at 5b1c23e; the reply waits while the turn is `Asked`, without bound;
-- `bounded`: the pull request at its head 0601fe3, the bounded grace; the wait ends at the latest at a deadline counted from the publish of the
+- `bounded`: the pull request at 0601fe3, the form that was merged (Upstream, below), the bounded grace; the wait ends at the latest at a deadline counted from the publish of the
   question (`Published{until}`), and a reply still waiting then, or arriving after it, is refused as in progress.
 
 An answer's turn that asks for input is split into the handler's steps, run by an invisible daemon `driver` (registry,
@@ -244,3 +244,21 @@ a stored WORKING is not modelled; time has no effect but the order of the deadli
 panics (`Abandoned`), cancel, streaming requests and other event sequences are not modelled, so the results say
 nothing about them. `results/bound-src.md5` are the sources
 as measured.
+
+## Upstream
+
+The findings were reported on 2026-12-04, each with reproduction commands from this directory:
+
+| Finding | Issue | Pull request |
+|---|---|---|
+| Two answers to one pending input are both executed, the second against a stale revision of the input (a2a-rs) | [a2a-rs#619](https://github.com/a2aproject/a2a-rs/issues/619) | [a2a-rs#620](https://github.com/a2aproject/a2a-rs/pull/620), merged 2026-12-11 (commit `8b03e0c0`) |
+| Two answers to one pending input are both run (a2a-java) | [a2a-java#1389](https://github.com/a2aproject/a2a-java/issues/1389) | [a2a-java#1390](https://github.com/a2aproject/a2a-java/pull/1390) |
+| Section 3.4.3 does not say that an input request is answered by at most one message (specification) | [A2A#2568](https://github.com/a2aproject/A2A/issues/2568) | |
+
+The merged a2a-rs change is the `bounded` form, not the first form of the pull request (`fixed`,
+`native/a2a-rs-fix.diff`). It keeps the per-task admission lock; a reply to a turn that asked for input is no longer
+refused while that turn's execution is registered, it waits for the turn's stream to end, at the latest until the
+deadline. The added and removed lines of the merged commit are those of the pull request at 0601fe3
+(`a2a-server/src/handler.rs`, `a2a-server/tests/continuation_admission.rs`); the rest of the handler has changed on
+upstream main since 7b6de5d, and the port forms were not read again against the handler at the merged commit. The
+native runs in `native/` are with the first form and were not repeated with the merged one.
