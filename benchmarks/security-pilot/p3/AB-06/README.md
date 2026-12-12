@@ -86,7 +86,12 @@ Verdicts.
 4. Native (`native/`, runs in `native/*-runs.txt`; wall-clock timestamps in the recorded outputs are redacted):
    a2a-rs test fails 3 of 3 at 7b6de5d (both answers executed, B on a stale INPUT_REQUIRED snapshot while the store is COMPLETED; history loses A), passes 3 of 3 with
    `native/a2a-rs-fix.diff` (per-task admission lock; A refused); a2a-server suite: the pin fails only the new test, the
-   fix none. a2a-java (Maven offline, server-common from 369ee867, other modules from the cached
+   fix none. Repeated on 2026-12-12 with the merged change of a2a-rs#620 applied to 7b6de5d
+   (`native/a2a-rs-merged.diff`, the handler change of commit 8b03e0c0; records `native/a2a-rs-merged-run.txt`,
+   `native/a2a-rs-merged-runs.txt`): the test fails 3 of 3 at the pin and passes 3 of 3 with the merged change (B
+   executed, A refused "task execution is already in progress"); a2a-server suite: the pin fails only the new test,
+   the merged change none, with its own 2 unit tests and 10 `continuation_admission` tests passing.
+   a2a-java (Maven offline, server-common from 369ee867, other modules from the cached
    1.5.2.Final-SNAPSHOT jars because spec-grpc does not build offline; build-only pom change
    `native/a2a-java-pom-build-only.diff`; three jars downloaded, `native/maven-downloads.txt`):
    fails 3 of 3 at the pin, passes 3 of 3 with `native/a2a-java-fix.diff` (reservation of the answered INPUT_REQUIRED
@@ -261,4 +266,5 @@ refused while that turn's execution is registered, it waits for the turn's strea
 deadline. The added and removed lines of the merged commit are those of the pull request at 0601fe3
 (`a2a-server/src/handler.rs`, `a2a-server/tests/continuation_admission.rs`); the rest of the handler has changed on
 upstream main since 7b6de5d, and the port forms were not read again against the handler at the merged commit. The
-native runs in `native/` are with the first form and were not repeated with the merged one.
+native test was repeated with the merged handler change applied to 7b6de5d (Results, item 4); it was not run at the
+merged commit itself.
