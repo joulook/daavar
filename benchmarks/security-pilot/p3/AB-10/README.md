@@ -115,6 +115,6 @@ Verdicts.
    k = 4: 8 of 8 finish. The k = 5 test fails in 3 of 3 runs at the pin (`native/a2a-java-pin-runs.txt`). The in-process
    calls establish pool starvation, not an HTTP deployment's indefinite outage: transport thread pools and idle timeouts are
    outside the test. No fix: the wait is in agent code on a bounded pool, and the remedies (non-blocking delegation, a client
-   timeout, a pool that does not queue below max) are design choices, not a patch of one path.
+   timeout, a pool that does not queue below max) are design choices, not a patch of one path. Reported as a2aproject/a2a-java#1422.
 
 Bounded models, not runs of the SDKs.

@@ -77,7 +77,8 @@ seq 6 / 0, race 6 / 3, fixed 24 / 0, toctou 12 / 3, equal to its recorded counts
    feature).
 2. The Task snapshot after a revoke: a window between the entry check (DRH:1355) and the stream's first write. Recorded
    as a separate observation, not as an SDK defect: the SDK has no revocation API, the revoke is an application
-   action, and the one-step reference is our strengthening. Not reported upstream.
+   action, and the one-step reference is our strengthening. Not reported to the SDKs; the
+   unspecified timing is raised as a specification question, a2aproject/A2A#2617.
 
 `close` removes both kinds in the specification model; no port with close-on-revoke was built (in a2a-java such a
 close would race with the writers). Bounded models, not SDK runs.
