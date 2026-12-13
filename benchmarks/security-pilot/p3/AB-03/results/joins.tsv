@@ -1,0 +1,10 @@
+reference	impl	uncovered	verdict	decide_violations	decide_false_alarms	out
+java-spec-closed-seq	java-rar-closed-seq	0	conforms	0	0	joins/join-rar-closed-seq.out
+java-spec-closed-seq	java-early-closed-seq	0	conforms	0	0	joins/join-early-closed-seq.out
+java-spec-closed-conc	java-rar-closed-conc	0	conforms	0	0	joins/join-rar-closed-conc.out
+java-spec-closed-conc	java-early-closed-conc	0	conforms	0	0	joins/join-early-closed-conc.out
+java-spec-open-seq	java-rar-open-seq	0	conforms	0	0	joins/join-rar-open-seq.out
+java-spec-open-seq	java-early-open-seq	0	conforms	0	0	joins/join-early-open-seq.out
+java-spec-open-conc	java-rar-open-conc	24	violation	24	0	joins/join-rar-open-conc.out
+java-spec-open-conc	java-early-open-conc	0	conforms	0	0	joins/join-early-open-conc.out
+java-rar-open-conc	java-spec-open-conc	15	violation	15	0	joins/join-rev-spec-in-rar.out

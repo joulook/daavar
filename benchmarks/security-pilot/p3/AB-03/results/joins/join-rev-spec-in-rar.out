@@ -1,0 +1,101 @@
+conf-join: pairing: warning: C13: the tag "Err" (arities {1}) occurs only in the specification; the implementation never sends it, which the join does not count against it
+conf-join: pairing: warning: C13: the tag "TaskSend" (arities {3}) occurs only in the specification; the implementation never sends it, which the join does not count against it
+spec: tool=jmc program=p3-ab03 size=open,conc model=p2p enumeration=complete
+impl: tool=jmc program=p3-ab03 size=open,conc model=p2p enumeration=complete
+verdict: violation
+uncovered: 15
+decide: uncovered=15 violations=15 false_alarms=0 unresolved=0 max_group=0 states=0 budget=10000000 decide_ms=0
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+no-slot {"statuses":{"server":"done"},"words":{"server":[{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[11,""]}},{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}},{"s":{"t":"Step","f":[1]}},{"r":{"t":"Step","f":[1]}},{"s":{"t":"Reply","f":[1]}},{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}},{"s":{"t":"ListOk","f":[12,""]}},{"r":{"t":"Reply","f":[1]}},{"s":{"t":"TaskOk","f":[1,"t1","c1"]}},{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}},{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}},{"s":{"t":"Stop","f":[]}},{"s":{"t":"Stop","f":[]}}]},"counts":[]}
+  decide: violation k=0 k_min=0 states=0
+  witness: server:{"r":{"t":"List","f":[11,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[11,""]}} server:{"r":{"t":"CtxSend","f":[1,{"t":"Owner","f":[]},"c1"]}} server:{"s":{"t":"Step","f":[1]}} server:{"r":{"t":"Step","f":[1]}} server:{"s":{"t":"Reply","f":[1]}} server:{"r":{"t":"List","f":[12,{"t":"Adv","f":[]},"c1"]}} server:{"s":{"t":"ListOk","f":[12,""]}} server:{"r":{"t":"Reply","f":[1]}} server:{"s":{"t":"TaskOk","f":[1,"t1","c1"]}} server:{"r":{"t":"Bye","f":[{"t":"Owner","f":[]}]}} server:{"r":{"t":"Bye","f":[{"t":"Adv","f":[]}]}} server:{"s":{"t":"Stop","f":[]}} server:{"s":{"t":"Stop","f":[]}} ; statuses: server=done
+--- measurements
+wall_ms: 3
+explore_ms: 0
+summarise_ms: 0
+index_ms: 0
+lookup_ms: 0
+export_ms: 0
+graphs_complete: 0
+graphs_blocked: 0
+summaries_distinct: 55
+iterations: 0
+stop_reason: exhausted
+peak_rss_kb: 3968
+max_message_events: 
+max_porf_pairs: 0
+first_miss_iteration: 0
+first_miss_wall_ms: 0
+uncovered_total: 15
+max_graph_events: 
+mean_graph_events: 
+max_visible_events: 14
+mean_visible_events: 
+max_summary_bytes: 578
+max_porf_count: 0
+join_ms: 0
+spec_phase_ms: 0
+impl_phase_ms: 0
+explore_spec_ms: 0
+explore_impl_ms: 0
+spec_complete: 0
+spec_blocked: 0
+impl_complete: 0
+impl_blocked: 0
+spec_summaries: 64
+impl_summaries: 55
+precheck_ms: 0
+merge_ms: 0
+uncovered_distinct: 15
+spec_graphs_explored: 
+sweeps: 
+cache_tests: 
+cache_hits: 
+decide_uncovered: 15
+decide_violations: 15
+decide_false_alarms: 0
+decide_unresolved: 0
+decide_max_group: 0
+decide_states: 0
+decide_ms: 0

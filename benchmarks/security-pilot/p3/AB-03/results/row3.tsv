@@ -1,0 +1,13 @@
+kind	program	iterations	blocked	assert_fail	stop_reason	wall_ms	exit
+count	bench.sec_row3.Row3:fixed,obs,seq,mon	17	0	0	exhausted	995	0
+count	bench.sec_row3.Row3:toctou,obs,seq,mon	14	0	0	exhausted	901	0
+count	bench.sec_row3.Row3:nocheck,obs,seq,mon	20	0	13	exhausted	962	1
+count	bench.sec_row3.Row3:fixed,obs,conc,mon	17	0	0	exhausted	905	0
+count	bench.sec_row3.Row3:toctou,obs,conc,mon	14	0	0	exhausted	896	0
+count	bench.sec_row3.Row3:nocheck,obs,conc,mon	20	0	13	exhausted	956	1
+count	bench.sec_row3.Row3:fixed,rev,seq,mon	30	0	0	exhausted	1110	0
+count	bench.sec_row3.Row3:toctou,rev,seq,mon	30	0	0	exhausted	1109	0
+count	bench.sec_row3.Row3:nocheck,rev,seq,mon	30	0	0	exhausted	1124	0
+count	bench.sec_row3.Row3:fixed,rev,conc,mon	69	0	0	exhausted	1341	0
+count	bench.sec_row3.Row3:toctou,rev,conc,mon	62	0	13	exhausted	1299	1
+count	bench.sec_row3.Row3:nocheck,rev,conc,mon	82	0	57	exhausted	1481	1
