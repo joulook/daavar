@@ -118,6 +118,19 @@ DEBUG event the test expects is lost. It is a test-harness artifact: with its ow
 passed 5/5 in parallel. A second independent review holds the causation unproved from the test's structure alone. The upstream
 pull request, modelcontextprotocol/rust-sdk#1602, adjusts the test to its own registry.
 
+## Upstream
+
+| Finding | Issue | Fix | State |
+|---|---|---|---|
+| A tool's result or progress reaches the response stream after the session's DELETE is acknowledged (rmcp) | [rust-sdk#1575](https://github.com/modelcontextprotocol/rust-sdk/issues/1575) | [rust-sdk#1602](https://github.com/modelcontextprotocol/rust-sdk/pull/1602) | merged 2026-12-13 as `1d97bdc6`; the issue is closed |
+
+The merged change is the patch above on main `e569cfb4`, with three additions made in review: a close also
+interrupts a stream disconnect blocked on a full stream (`close_sse_stream`); the worker's six close-interruptible
+steps use `CancellationToken::run_until_cancelled` in place of a `select!` on the token; rmcp requires tokio-util
+0.7.12. The port forms were not read again against the merged commit, and the native test was not run at the merged
+commit itself; the pull request's test (`test_session_close_inflight`) passed in upstream CI at its final head
+`fe71b267`.
+
 ## Limits
 
 The spec program rests on the mapping above, not on a session clause of 2026-07-28. Only the initialized-session path
