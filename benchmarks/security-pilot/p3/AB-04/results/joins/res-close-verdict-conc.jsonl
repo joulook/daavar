@@ -1,0 +1,3 @@
+{"format":"conf-join-residual","version":1,"spec":{"tool":"jmc","program":"p3-ab04","size":"verdict,ev1,final,k1,conc","model":"p2p","enumeration":"complete"},"impl":{"tool":"jmc","program":"p3-ab04","size":"verdict,ev1,final,k1,conc","model":"p2p","enumeration":"complete"},"mode":"default","decide":true}
+{"kind":"no-slot","line":{"statuses":{"monitor":"done","observer":"done"},"words":{"monitor":[{"s":{"t":"Verdict","f":[false]}}],"observer":[{"s":{"t":"Subscribe","f":[1,"t1"]}},{"r":{"t":"TaskItem","f":[1,"t1",0,false]}},{"s":{"t":"Bye","f":[]}},{"r":{"t":"Item","f":[1,1,true]}}]},"counts":[4,0,0,0,0]},"decide":"violation"}
+{"verdict":"violation","counts":{"uncovered":1,"violations":1,"false_alarms":0,"unresolved":0}}

@@ -1,0 +1,2 @@
+model=b design=toctou cons=Causal complete=12 blocked(=violating)=3 max_graph_events=61
+exit=0

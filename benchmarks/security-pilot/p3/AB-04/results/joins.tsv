@@ -1,0 +1,10 @@
+reference	impl	uncovered	verdict	decide_violations	decide_false_alarms	exit
+spec-plain-seq	port-plain-seq	1	violation	1	0	1
+close-plain-seq	port-plain-seq	1	violation	1	0	1
+spec-verdict-seq	port-verdict-seq	1	violation	1	0	1
+close-verdict-seq	port-verdict-seq	1	violation	1	0	1
+spec-plain-conc	port-plain-conc	1	violation	1	0	1
+close-plain-conc	port-plain-conc	0	conforms	0	0	0
+spec-verdict-conc	port-verdict-conc	2	violation	2	0	1
+close-verdict-conc	port-verdict-conc	2	violation	2	0	1
+close-verdict-conc	spec-verdict-conc	1	violation	1	0	1

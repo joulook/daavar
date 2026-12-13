@@ -1,0 +1,2 @@
+model=b design=race cons=Causal complete=6 blocked(=violating)=3 max_graph_events=49
+exit=0

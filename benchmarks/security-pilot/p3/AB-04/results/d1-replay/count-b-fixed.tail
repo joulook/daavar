@@ -1,0 +1,2 @@
+model=b design=fixed cons=Causal complete=24 blocked(=violating)=0 max_graph_events=55
+exit=0

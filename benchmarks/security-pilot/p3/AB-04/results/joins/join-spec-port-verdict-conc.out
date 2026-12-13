@@ -1,0 +1,61 @@
+conf-join: pairing: warning: C13: the tag "End" (arities {1}) occurs only in the implementation; the join reports the lines that carry it as uncovered
+spec: tool=jmc program=p3-ab04 size=verdict,ev1,final,k1,conc model=p2p enumeration=complete
+impl: tool=jmc program=p3-ab04 size=verdict,ev1,final,k1,conc model=p2p enumeration=complete
+verdict: violation
+uncovered: 2
+decide: uncovered=2 violations=2 false_alarms=0 unresolved=0 max_group=0 states=0 budget=10000000 decide_ms=0
+no-slot {"statuses":{"monitor":"done","observer":"done"},"words":{"monitor":[{"s":{"t":"Verdict","f":[false]}}],"observer":[{"s":{"t":"Subscribe","f":[1,"t1"]}},{"r":{"t":"TaskItem","f":[1,"t1",0,false]}},{"s":{"t":"Bye","f":[]}},{"r":{"t":"End","f":[1]}}]},"counts":[4,0,0,0,0]}
+  decide: violation k=0 k_min=0 states=0
+  witness: observer:{"s":{"t":"Subscribe","f":[1,"t1"]}} observer:{"r":{"t":"TaskItem","f":[1,"t1",0,false]}} observer:{"s":{"t":"Bye","f":[]}} observer:{"r":{"t":"End","f":[1]}} monitor:{"s":{"t":"Verdict","f":[false]}} ; statuses: monitor=done observer=done
+no-slot {"statuses":{"monitor":"done","observer":"done"},"words":{"monitor":[{"s":{"t":"Verdict","f":[true]}}],"observer":[{"s":{"t":"Subscribe","f":[1,"t1"]}},{"r":{"t":"TaskItem","f":[1,"t1",0,false]}},{"s":{"t":"Bye","f":[]}},{"r":{"t":"End","f":[1]}}]},"counts":[4,0,0,0,0]}
+  decide: violation k=0 k_min=0 states=0
+  witness: observer:{"s":{"t":"Subscribe","f":[1,"t1"]}} observer:{"r":{"t":"TaskItem","f":[1,"t1",0,false]}} observer:{"s":{"t":"Bye","f":[]}} observer:{"r":{"t":"End","f":[1]}} monitor:{"s":{"t":"Verdict","f":[true]}} ; statuses: monitor=done observer=done
+--- measurements
+wall_ms: 1
+explore_ms: 0
+summarise_ms: 0
+index_ms: 0
+lookup_ms: 0
+export_ms: 0
+graphs_complete: 0
+graphs_blocked: 0
+summaries_distinct: 6
+iterations: 0
+stop_reason: exhausted
+peak_rss_kb: 3588
+max_message_events: 
+max_porf_pairs: 1
+first_miss_iteration: 0
+first_miss_wall_ms: 0
+uncovered_total: 48
+max_graph_events: 
+mean_graph_events: 
+max_visible_events: 5
+mean_visible_events: 
+max_summary_bytes: 279
+max_porf_count: 4
+join_ms: 0
+spec_phase_ms: 0
+impl_phase_ms: 0
+explore_spec_ms: 0
+explore_impl_ms: 0
+spec_complete: 0
+spec_blocked: 0
+impl_complete: 0
+impl_blocked: 0
+spec_summaries: 4
+impl_summaries: 6
+precheck_ms: 0
+merge_ms: 0
+uncovered_distinct: 2
+spec_graphs_explored: 
+sweeps: 
+cache_tests: 
+cache_hits: 
+decide_uncovered: 2
+decide_violations: 2
+decide_false_alarms: 0
+decide_unresolved: 0
+decide_max_group: 0
+decide_states: 0
+decide_ms: 0
