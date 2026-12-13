@@ -1,0 +1,133 @@
+kind	args	execs	blocked	assert_fail	uncovered	verdict	wall_ms	exit
+export-spec	spec,seq,plain						3089	0
+export-spec	spec-anchor,seq,plain						941	0
+export-impl	anchor,seq,plain						935	0
+join	join-spec-anchor-seq-plain				0	conforms	12	0
+join	join-spec-anchor-anchor-seq-plain				0	conforms	12	0
+export-impl	jku,seq,plain						776	0
+join	join-spec-jku-seq-plain				6	violation	13	1
+join	join-spec-anchor-jku-seq-plain				10	violation	10	1
+export-impl	cache,seq,plain						1541	0
+join	join-spec-cache-seq-plain				0	conforms	13	0
+join	join-spec-anchor-cache-seq-plain				0	conforms	9	0
+export-impl	probe,seq,plain						971	0
+join	join-spec-probe-seq-plain				10	violation	14	1
+join	join-spec-anchor-probe-seq-plain				10	violation	11	1
+probe-spec	join-spec-anchor-spec-seq-plain				8	violation	11	1
+export-spec	spec,seq,verdict						3271	0
+export-spec	spec-anchor,seq,verdict						996	0
+export-impl	anchor,seq,verdict						1017	0
+join	join-spec-anchor-seq-verdict				0	conforms	15	0
+join	join-spec-anchor-anchor-seq-verdict				0	conforms	11	0
+export-impl	jku,seq,verdict						829	0
+join	join-spec-jku-seq-verdict				6	violation	11	1
+join	join-spec-anchor-jku-seq-verdict				10	violation	11	1
+export-impl	cache,seq,verdict						1657	0
+join	join-spec-cache-seq-verdict				0	conforms	12	0
+join	join-spec-anchor-cache-seq-verdict				0	conforms	11	0
+export-impl	probe,seq,verdict						1038	0
+join	join-spec-probe-seq-verdict				10	violation	12	1
+join	join-spec-anchor-probe-seq-verdict				10	violation	9	1
+probe-spec	join-spec-anchor-spec-seq-verdict				8	violation	9	1
+control	spec,seq,plain	27936	0	0			2788	0
+monitor	spec,seq,anc	21120	6816	6816			2868	1
+monitor	spec,seq,rev	27936	0	0			2806	0
+control	spec,seq,plain,nowait	625952	0	0			60521	0
+monitor	spec,seq,anc,nowait	433568	192384	192384			63394	1
+monitor	spec,seq,rev,nowait	625952	0	0			61834	0
+control	spec-anchor,seq,plain	9504	0	0			848	0
+monitor	spec-anchor,seq,anc	9504	0	0			879	0
+monitor	spec-anchor,seq,rev	9504	0	0			865	0
+control	spec-anchor,seq,plain,nowait	105696	0	0			9363	0
+monitor	spec-anchor,seq,anc,nowait	105696	0	0			9333	0
+monitor	spec-anchor,seq,rev,nowait	105696	0	0			9440	0
+control	anchor,seq,plain	9504	0	0			847	0
+monitor	anchor,seq,anc	9504	0	0			848	0
+monitor	anchor,seq,rev	9504	0	0			853	0
+control	anchor,seq,plain,nowait	105696	0	0			9229	0
+monitor	anchor,seq,anc,nowait	105696	0	0			9266	0
+monitor	anchor,seq,rev,nowait	105696	0	0			9448	0
+control	jku,seq,plain	7776	0	0			708	0
+monitor	jku,seq,anc	5088	2688	2688			737	1
+monitor	jku,seq,rev	5088	2688	2688			728	1
+control	jku,seq,plain,nowait	57440	0	0			5044	0
+monitor	jku,seq,anc,nowait	35072	22368	22368			5150	1
+monitor	jku,seq,rev,nowait	35072	22368	22368			5254	1
+control	cache,seq,plain	16000	0	0			1408	0
+monitor	cache,seq,anc	16000	0	0			1386	0
+monitor	cache,seq,rev	16000	0	0			1403	0
+control	cache,seq,plain,nowait	114048	0	0			9867	0
+monitor	cache,seq,anc,nowait	114048	0	0			9969	0
+monitor	cache,seq,rev,nowait	114048	0	0			9892	0
+control	probe,seq,plain	9504	0	0			884	0
+monitor	probe,seq,anc	9504	0	0			880	0
+monitor	probe,seq,rev	2976	6528	6528			947	1
+control	probe,seq,plain,nowait	105696	0	0			9912	0
+monitor	probe,seq,anc,nowait	105696	0	0			9804	0
+monitor	probe,seq,rev,nowait	18080	87616	87616			10590	1
+export-spec	spec,conc,plain						1939	0
+export-spec	spec-anchor,conc,plain						565	0
+export-impl	anchor,conc,plain						565	0
+join	join-spec-anchor-conc-plain				0	conforms	12	0
+join	join-spec-anchor-anchor-conc-plain				0	conforms	10	0
+export-impl	jku,conc,plain						422	0
+join	join-spec-jku-conc-plain				1	violation	14	1
+join	join-spec-anchor-jku-conc-plain				9	violation	14	1
+export-impl	cache,conc,plain						1208	0
+join	join-spec-cache-conc-plain				0	conforms	11	0
+join	join-spec-anchor-cache-conc-plain				0	conforms	9	0
+export-impl	probe,conc,plain						568	0
+join	join-spec-probe-conc-plain				0	conforms	11	0
+join	join-spec-anchor-probe-conc-plain				0	conforms	10	0
+probe-spec	join-spec-anchor-spec-conc-plain				12	violation	11	1
+export-spec	spec,conc,verdict						2062	0
+export-spec	spec-anchor,conc,verdict						598	0
+export-impl	anchor,conc,verdict						591	0
+join	join-spec-anchor-conc-verdict				0	conforms	12	0
+join	join-spec-anchor-anchor-conc-verdict				0	conforms	10	0
+export-impl	jku,conc,verdict						448	0
+join	join-spec-jku-conc-verdict				2	violation	13	1
+join	join-spec-anchor-jku-conc-verdict				10	violation	13	1
+export-impl	cache,conc,verdict						1315	0
+join	join-spec-cache-conc-verdict				4	violation	12	1
+join	join-spec-anchor-cache-conc-verdict				4	violation	12	1
+export-impl	probe,conc,verdict						609	0
+join	join-spec-probe-conc-verdict				10	violation	13	1
+join	join-spec-anchor-probe-conc-verdict				10	violation	12	1
+probe-spec	join-spec-anchor-spec-conc-verdict				12	violation	10	1
+control	spec,conc,plain	18192	0	0			1758	0
+monitor	spec,conc,anc	13808	4384	4384			1796	1
+monitor	spec,conc,rev	18192	0	0			1749	0
+control	spec,conc,plain,nowait	402324	0	0			38577	0
+monitor	spec,conc,anc,nowait	280748	121576	121576			39839	1
+monitor	spec,conc,rev,nowait	402324	0	0			38530	0
+control	spec-anchor,conc,plain	5856	0	0			512	0
+monitor	spec-anchor,conc,anc	5856	0	0			512	0
+monitor	spec-anchor,conc,rev	5856	0	0			508	0
+control	spec-anchor,conc,plain,nowait	62064	0	0			5388	0
+monitor	spec-anchor,conc,anc,nowait	62064	0	0			5336	0
+monitor	spec-anchor,conc,rev,nowait	62064	0	0			5435	0
+control	anchor,conc,plain	5856	0	0			505	0
+monitor	anchor,conc,anc	5856	0	0			516	0
+monitor	anchor,conc,rev	5856	0	0			524	0
+control	anchor,conc,plain,nowait	62064	0	0			5408	0
+monitor	anchor,conc,anc,nowait	62064	0	0			5398	0
+monitor	anchor,conc,rev,nowait	62064	0	0			5399	0
+control	jku,conc,plain	4416	0	0			379	0
+monitor	jku,conc,anc	2944	1472	1472			400	1
+monitor	jku,conc,rev	4240	176	176			379	1
+control	jku,conc,plain,nowait	29472	0	0			2490	0
+monitor	jku,conc,anc,nowait	19088	10384	10384			2617	1
+monitor	jku,conc,rev,nowait	27908	1564	1564			2528	1
+control	cache,conc,plain	13460	0	0			1112	0
+monitor	cache,conc,anc	13460	0	0			1112	0
+monitor	cache,conc,rev	12932	528	528			1110	1
+control	cache,conc,plain,nowait	80572	0	0			6772	0
+monitor	cache,conc,anc,nowait	80572	0	0			6764	0
+monitor	cache,conc,rev,nowait	75424	5148	5148			6768	1
+control	probe,conc,plain	5856	0	0			521	0
+monitor	probe,conc,anc	5856	0	0			508	0
+monitor	probe,conc,rev	3568	2288	2288			538	1
+control	probe,conc,plain,nowait	62064	0	0			5555	0
+monitor	probe,conc,anc,nowait	62064	0	0			5510	0
+monitor	probe,conc,rev,nowait	28392	33672	33672			5891	1

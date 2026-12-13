@@ -1,0 +1,90 @@
+## join-spec-anchor-anchor-conc-verdict.out
+uncovered=0
+## join-spec-anchor-anchor-seq-verdict.out
+uncovered=0
+## join-spec-anchor-cache-conc-verdict.out
+uncovered=4
+    2  verdict anc=True,rev=False   accepted KA/HostA
+    2  verdict anc=True,rev=False   accepted KA/HostX
+## join-spec-anchor-cache-seq-verdict.out
+uncovered=0
+## join-spec-anchor-conc-verdict.out
+uncovered=0
+## join-spec-anchor-jku-conc-verdict.out
+uncovered=10
+    1  verdict anc=False,rev=True   accepted KA/HostA KX/HostX
+    1  verdict anc=False,rev=True   accepted KA/HostX KX/HostX
+    3  verdict anc=False,rev=True   accepted KX/HostX
+    1  verdict anc=False,rev=True   accepted KX/HostX KA/HostA
+    1  verdict anc=False,rev=True   accepted KX/HostX KA/HostX
+    1  verdict anc=False,rev=True   accepted KX/HostX KX/HostX
+    2  verdict anc=True,rev=False   accepted KA/HostX
+## join-spec-anchor-jku-seq-verdict.out
+uncovered=10
+    1  verdict anc=False,rev=False  accepted KA/HostX KX/HostX
+    1  verdict anc=False,rev=False  accepted KX/HostX KA/HostX
+    3  verdict anc=False,rev=True   accepted KX/HostX
+    1  verdict anc=False,rev=True   accepted KX/HostX KX/HostX
+    3  verdict anc=True,rev=False   accepted KA/HostX
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostX
+## join-spec-anchor-probe-conc-verdict.out
+uncovered=10
+    3  verdict anc=True,rev=False   accepted KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostX
+    3  verdict anc=True,rev=False   accepted KA/HostX
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostX
+## join-spec-anchor-probe-seq-verdict.out
+uncovered=10
+    3  verdict anc=True,rev=False   accepted KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostX
+    3  verdict anc=True,rev=False   accepted KA/HostX
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostX
+## join-spec-anchor-seq-verdict.out
+uncovered=0
+## join-spec-anchor-spec-conc-verdict.out
+uncovered=12
+    1  verdict anc=False,rev=True   accepted KA/HostA KX/HostX
+    1  verdict anc=False,rev=True   accepted KA/HostX KX/HostX
+    7  verdict anc=False,rev=True   accepted KX/HostX
+    1  verdict anc=False,rev=True   accepted KX/HostX KA/HostA
+    1  verdict anc=False,rev=True   accepted KX/HostX KA/HostX
+    1  verdict anc=False,rev=True   accepted KX/HostX KX/HostX
+## join-spec-anchor-spec-seq-verdict.out
+uncovered=8
+    7  verdict anc=False,rev=True   accepted KX/HostX
+    1  verdict anc=False,rev=True   accepted KX/HostX KX/HostX
+## join-spec-cache-conc-verdict.out
+uncovered=4
+    2  verdict anc=True,rev=False   accepted KA/HostA
+    2  verdict anc=True,rev=False   accepted KA/HostX
+## join-spec-cache-seq-verdict.out
+uncovered=0
+## join-spec-jku-conc-verdict.out
+uncovered=2
+    2  verdict anc=True,rev=False   accepted KA/HostX
+## join-spec-jku-seq-verdict.out
+uncovered=6
+    1  verdict anc=False,rev=False  accepted KA/HostX KX/HostX
+    1  verdict anc=False,rev=False  accepted KX/HostX KA/HostX
+    3  verdict anc=True,rev=False   accepted KA/HostX
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostX
+## join-spec-probe-conc-verdict.out
+uncovered=10
+    3  verdict anc=True,rev=False   accepted KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostX
+    3  verdict anc=True,rev=False   accepted KA/HostX
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostX
+## join-spec-probe-seq-verdict.out
+uncovered=10
+    3  verdict anc=True,rev=False   accepted KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostA KA/HostX
+    3  verdict anc=True,rev=False   accepted KA/HostX
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostA
+    1  verdict anc=True,rev=False   accepted KA/HostX KA/HostX
