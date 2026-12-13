@@ -1,0 +1,18 @@
+== pin run 1 (a2a-java 369ee867 server-common, mvn -o -pl server-common test -Dtest=CrossingDelegationPoolTest)
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 20.77 s <<< FAILURE! -- in org.a2aproject.sdk.server.requesthandlers.CrossingDelegationPoolTest
+org.opentest4j.AssertionFailedError: crossing delegation chains deadlocked on the default agent pool ==> expected: <10> but was: <0>
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+== pin run 2 (a2a-java 369ee867 server-common, mvn -o -pl server-common test -Dtest=CrossingDelegationPoolTest)
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 20.76 s <<< FAILURE! -- in org.a2aproject.sdk.server.requesthandlers.CrossingDelegationPoolTest
+org.opentest4j.AssertionFailedError: crossing delegation chains deadlocked on the default agent pool ==> expected: <10> but was: <0>
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+== pin run 3 (a2a-java 369ee867 server-common, mvn -o -pl server-common test -Dtest=CrossingDelegationPoolTest)
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 20.75 s <<< FAILURE! -- in org.a2aproject.sdk.server.requesthandlers.CrossingDelegationPoolTest
+org.opentest4j.AssertionFailedError: crossing delegation chains deadlocked on the default agent pool ==> expected: <10> but was: <0>
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+== stdout of run 3
+AB10 k=5: 0 of 10 chains finished in 20 s; pool A active 5 queued 5, pool B active 5 queued 5
+AB10 k=4: 8 of 8 chains finished in 20 s; pool A active 0 queued 0, pool B active 0 queued 0
