@@ -1,0 +1,77 @@
+j-port-plain-1_2_live	verdict: violation	uncovered=7 violations=7 false_alarms=0 unresolved=0	loss verdict=None decide=violation 3;ok verdict=None decide=violation 4;
+j-portfix-plain-1_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-plain-1_2_live	verdict: violation	uncovered=3 violations=3 false_alarms=0 unresolved=0	ok verdict=None decide=violation 3;
+r-portswap-plain-1_2_live	verdict: violation	uncovered=7 violations=7 false_alarms=0 unresolved=0	loss verdict=None decide=violation 4;ok verdict=None decide=violation 3;
+j-port-verdict-1_2_live	verdict: violation	uncovered=7 violations=7 false_alarms=0 unresolved=0	loss verdict=False decide=violation 3;ok verdict=True decide=violation 4;
+j-portfix-verdict-1_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-verdict-1_2_live	verdict: violation	uncovered=3 violations=3 false_alarms=0 unresolved=0	ok verdict=True decide=violation 3;
+r-portswap-verdict-1_2_live	verdict: violation	uncovered=7 violations=7 false_alarms=0 unresolved=0	loss verdict=False decide=violation 4;ok verdict=True decide=violation 3;
+twin-jspec-rspec-1_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+twin-rspec-jspec-1_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+nonvac-j-portfix-port-1_2_live	verdict: violation	uncovered=7 violations=7 false_alarms=0 unresolved=0	loss verdict=None decide=violation 3;ok verdict=None decide=violation 4;
+j-port-plain-2_2_live	verdict: violation	uncovered=25 violations=25 false_alarms=0 unresolved=0	dup verdict=None decide=violation 6;loss verdict=None decide=violation 14;ok verdict=None decide=violation 5;
+j-portfix-plain-2_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-plain-2_2_live	verdict: violation	uncovered=6 violations=6 false_alarms=0 unresolved=0	ok verdict=None decide=violation 6;
+r-portswap-plain-2_2_live	verdict: violation	uncovered=22 violations=22 false_alarms=0 unresolved=0	loss verdict=None decide=violation 16;ok verdict=None decide=violation 6;
+j-port-verdict-2_2_live	verdict: violation	uncovered=25 violations=25 false_alarms=0 unresolved=0	dup verdict=False decide=violation 6;loss verdict=False decide=violation 14;ok verdict=True decide=violation 5;
+j-portfix-verdict-2_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-verdict-2_2_live	verdict: violation	uncovered=6 violations=6 false_alarms=0 unresolved=0	ok verdict=True decide=violation 6;
+r-portswap-verdict-2_2_live	verdict: violation	uncovered=22 violations=22 false_alarms=0 unresolved=0	loss verdict=False decide=violation 16;ok verdict=True decide=violation 6;
+twin-jspec-rspec-2_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+twin-rspec-jspec-2_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+nonvac-j-portfix-port-2_2_live	verdict: violation	uncovered=25 violations=25 false_alarms=0 unresolved=0	dup verdict=None decide=violation 6;loss verdict=None decide=violation 14;ok verdict=None decide=violation 5;
+j-port-plain-3_2_live	verdict: violation	uncovered=60 violations=60 false_alarms=0 unresolved=0	dup verdict=None decide=violation 15;loss verdict=None decide=violation 39;ok verdict=None decide=violation 6;
+j-portfix-plain-3_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-plain-3_2_live	verdict: violation	uncovered=10 violations=10 false_alarms=0 unresolved=0	ok verdict=None decide=violation 10;
+r-portswap-plain-3_2_live	verdict: violation	uncovered=51 violations=51 false_alarms=0 unresolved=0	loss verdict=None decide=violation 41;ok verdict=None decide=violation 10;
+j-port-verdict-3_2_live	verdict: violation	uncovered=60 violations=60 false_alarms=0 unresolved=0	dup verdict=False decide=violation 15;loss verdict=False decide=violation 39;ok verdict=True decide=violation 6;
+j-portfix-verdict-3_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-verdict-3_2_live	verdict: violation	uncovered=10 violations=10 false_alarms=0 unresolved=0	ok verdict=True decide=violation 10;
+r-portswap-verdict-3_2_live	verdict: violation	uncovered=51 violations=51 false_alarms=0 unresolved=0	loss verdict=False decide=violation 41;ok verdict=True decide=violation 10;
+twin-jspec-rspec-3_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+twin-rspec-jspec-3_2_live	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+nonvac-j-portfix-port-3_2_live	verdict: violation	uncovered=60 violations=60 false_alarms=0 unresolved=0	dup verdict=None decide=violation 15;loss verdict=None decide=violation 39;ok verdict=None decide=violation 6;
+j-port-plain-2_2_discsnap	verdict: violation	uncovered=34 violations=34 false_alarms=0 unresolved=0	dup verdict=None decide=violation 8;loss verdict=None decide=violation 11;ok verdict=None decide=violation 15;
+j-portfix-plain-2_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-plain-2_2_discsnap	verdict: violation	uncovered=13 violations=13 false_alarms=0 unresolved=0	ok verdict=None decide=violation 13;
+r-portswap-plain-2_2_discsnap	verdict: violation	uncovered=35 violations=35 false_alarms=0 unresolved=0	loss verdict=None decide=violation 9;ok verdict=None decide=violation 26;
+j-port-verdict-2_2_discsnap	verdict: violation	uncovered=34 violations=34 false_alarms=0 unresolved=0	dup verdict=False decide=violation 8;loss verdict=False decide=violation 11;ok verdict=True decide=violation 15;
+j-portfix-verdict-2_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-verdict-2_2_discsnap	verdict: violation	uncovered=13 violations=13 false_alarms=0 unresolved=0	ok verdict=True decide=violation 13;
+r-portswap-verdict-2_2_discsnap	verdict: violation	uncovered=35 violations=35 false_alarms=0 unresolved=0	loss verdict=False decide=violation 9;ok verdict=True decide=violation 26;
+twin-jspec-rspec-2_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+twin-rspec-jspec-2_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+nonvac-j-portfix-port-2_2_discsnap	verdict: violation	uncovered=34 violations=34 false_alarms=0 unresolved=0	dup verdict=None decide=violation 8;loss verdict=None decide=violation 11;ok verdict=None decide=violation 15;
+j-port-plain-3_2_discsnap	verdict: violation	uncovered=95 violations=95 false_alarms=0 unresolved=0	dup verdict=None decide=violation 25;loss verdict=None decide=violation 36;ok verdict=None decide=violation 34;
+j-portfix-plain-3_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-plain-3_2_discsnap	verdict: violation	uncovered=24 violations=24 false_alarms=0 unresolved=0	ok verdict=None decide=violation 24;
+r-portswap-plain-3_2_discsnap	verdict: violation	uncovered=87 violations=87 false_alarms=0 unresolved=0	loss verdict=None decide=violation 27;ok verdict=None decide=violation 60;
+j-port-verdict-3_2_discsnap	verdict: violation	uncovered=95 violations=95 false_alarms=0 unresolved=0	dup verdict=False decide=violation 25;loss verdict=False decide=violation 36;ok verdict=True decide=violation 34;
+j-portfix-verdict-3_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-verdict-3_2_discsnap	verdict: violation	uncovered=24 violations=24 false_alarms=0 unresolved=0	ok verdict=True decide=violation 24;
+r-portswap-verdict-3_2_discsnap	verdict: violation	uncovered=87 violations=87 false_alarms=0 unresolved=0	loss verdict=False decide=violation 27;ok verdict=True decide=violation 60;
+twin-jspec-rspec-3_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+twin-rspec-jspec-3_2_discsnap	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+nonvac-j-portfix-port-3_2_discsnap	verdict: violation	uncovered=95 violations=95 false_alarms=0 unresolved=0	dup verdict=None decide=violation 25;loss verdict=None decide=violation 36;ok verdict=None decide=violation 34;
+j-port-plain-2_2_disckeep	verdict: violation	uncovered=34 violations=34 false_alarms=0 unresolved=0	dup verdict=None decide=violation 3;loss verdict=None decide=violation 20;ok verdict=None decide=violation 11;
+j-portfix-plain-2_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-plain-2_2_disckeep	verdict: violation	uncovered=13 violations=13 false_alarms=0 unresolved=0	loss verdict=None decide=violation 7;ok verdict=None decide=violation 6;
+r-portswap-plain-2_2_disckeep	verdict: violation	uncovered=35 violations=35 false_alarms=0 unresolved=0	loss verdict=None decide=violation 29;ok verdict=None decide=violation 6;
+j-port-verdict-2_2_disckeep	verdict: violation	uncovered=34 violations=34 false_alarms=0 unresolved=0	dup verdict=False decide=violation 3;loss verdict=False decide=violation 20;ok verdict=True decide=violation 11;
+j-portfix-verdict-2_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-verdict-2_2_disckeep	verdict: violation	uncovered=13 violations=13 false_alarms=0 unresolved=0	loss verdict=False decide=violation 7;ok verdict=True decide=violation 6;
+r-portswap-verdict-2_2_disckeep	verdict: violation	uncovered=35 violations=35 false_alarms=0 unresolved=0	loss verdict=False decide=violation 29;ok verdict=True decide=violation 6;
+twin-jspec-rspec-2_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+twin-rspec-jspec-2_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+nonvac-j-portfix-port-2_2_disckeep	verdict: violation	uncovered=34 violations=34 false_alarms=0 unresolved=0	dup verdict=None decide=violation 3;loss verdict=None decide=violation 20;ok verdict=None decide=violation 11;
+j-port-plain-3_2_disckeep	verdict: violation	uncovered=95 violations=95 false_alarms=0 unresolved=0	dup verdict=None decide=violation 8;loss verdict=None decide=violation 69;ok verdict=None decide=violation 18;
+j-portfix-plain-3_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-plain-3_2_disckeep	verdict: violation	uncovered=24 violations=24 false_alarms=0 unresolved=0	loss verdict=None decide=violation 16;ok verdict=None decide=violation 8;
+r-portswap-plain-3_2_disckeep	verdict: violation	uncovered=87 violations=87 false_alarms=0 unresolved=0	loss verdict=None decide=violation 79;ok verdict=None decide=violation 8;
+j-port-verdict-3_2_disckeep	verdict: violation	uncovered=95 violations=95 false_alarms=0 unresolved=0	dup verdict=False decide=violation 8;loss verdict=False decide=violation 69;ok verdict=True decide=violation 18;
+j-portfix-verdict-3_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+r-port-verdict-3_2_disckeep	verdict: violation	uncovered=24 violations=24 false_alarms=0 unresolved=0	loss verdict=False decide=violation 16;ok verdict=True decide=violation 8;
+r-portswap-verdict-3_2_disckeep	verdict: violation	uncovered=87 violations=87 false_alarms=0 unresolved=0	loss verdict=False decide=violation 79;ok verdict=True decide=violation 8;
+twin-jspec-rspec-3_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+twin-rspec-jspec-3_2_disckeep	verdict: conforms	uncovered=0 violations=0 false_alarms=0 unresolved=0	
+nonvac-j-portfix-port-3_2_disckeep	verdict: violation	uncovered=95 violations=95 false_alarms=0 unresolved=0	dup verdict=None decide=violation 8;loss verdict=None decide=violation 69;ok verdict=None decide=violation 18;
