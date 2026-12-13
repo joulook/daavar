@@ -1,0 +1,16 @@
+kind	args	iterations	blocked	assert_fail	stop_reason	wall_ms	exit
+count	none,never,conc,bound	2	0	2	exhausted	739	1
+count	none,answer,seq,race	2	0	0	exhausted	755	0
+export	none,answer,seq,plain	2	0	NA	exhausted	765	0
+count	none,answer,conc,race	4	0	0	exhausted	783	0
+export	none,answer,conc,plain	4	0	NA	exhausted	800	0
+count	timeout,never,conc,bound	4	0	0	exhausted	788	0
+count	timeout,answer,seq,race	3	0	0	exhausted	791	0
+export	timeout,answer,seq,plain	3	0	NA	exhausted	796	0
+count	timeout,answer,conc,race	18	0	12	exhausted	953	1
+export	timeout,answer,conc,plain	18	0	NA	exhausted	917	0
+count	cas,never,conc,bound	3	0	0	exhausted	747	0
+count	cas,answer,seq,race	3	0	0	exhausted	777	0
+export	cas,answer,seq,plain	3	0	NA	exhausted	793	0
+count	cas,answer,conc,race	6	0	0	exhausted	822	0
+export	cas,answer,conc,plain	6	0	NA	exhausted	812	0

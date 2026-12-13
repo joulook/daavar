@@ -1,0 +1,3 @@
+reference	impl	verdict	uncovered
+java-cas-answer-conc	java-timeout-answer-conc	conforms	0
+java-cas-answer-seq	java-timeout-answer-seq	conforms	0
