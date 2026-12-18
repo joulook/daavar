@@ -1,0 +1,69 @@
+kind	args	execs	blocked	uncovered	verdict	wall_ms	exit
+export-spec	spec,s1,c3,L2,seq					86	0
+count	spec,s1,c3,L2,seq	225	0			78	0
+count	rs,s1,c3,L2,seq	225	0			79	0
+export-impl	rs,s1,c3,L2,seq					86	0
+join	rs,s1,c3,L2,seq			0	conforms	19	0
+count	sdk,s1,c3,L2,seq	16	0			16	0
+export-impl	sdk,s1,c3,L2,seq					13	0
+join	sdk,s1,c3,L2,seq			0	conforms	13	0
+count	visited,s1,c3,L2,seq	16	0			17	0
+export-impl	visited,s1,c3,L2,seq					13	0
+join	visited,s1,c3,L2,seq			0	conforms	12	0
+count	depth,s1,c3,L2,seq	16	0			17	0
+export-impl	depth,s1,c3,L2,seq					12	0
+join	depth,s1,c3,L2,seq			0	conforms	13	0
+count	visited-exec,s1,c3,L2,seq	16	0			16	0
+export-impl	visited-exec,s1,c3,L2,seq					13	0
+join	visited-exec,s1,c3,L2,seq			0	conforms	13	0
+export-spec	spec,s1,c3,L2,conc					1238	0
+count	spec,s1,c3,L2,conc	4050	0			1113	0
+count	rs,s1,c3,L2,conc	4050	0			1104	0
+export-impl	rs,s1,c3,L2,conc					1234	0
+join	rs,s1,c3,L2,conc			0	conforms	15	0
+count	sdk,s1,c3,L2,conc	120	20			45	0
+export-impl	sdk,s1,c3,L2,conc					44	0
+join	sdk,s1,c3,L2,conc			3	violation	14	1
+count	visited,s1,c3,L2,conc	120	20			45	0
+export-impl	visited,s1,c3,L2,conc					44	0
+join	visited,s1,c3,L2,conc			3	violation	13	1
+count	depth,s1,c3,L2,conc	120	20			45	0
+export-impl	depth,s1,c3,L2,conc					46	0
+join	depth,s1,c3,L2,conc			3	violation	14	1
+count	visited-exec,s1,c3,L2,conc	120	20			45	0
+export-impl	visited-exec,s1,c3,L2,conc					46	0
+join	visited-exec,s1,c3,L2,conc			3	violation	14	1
+export-spec	spec,s2,c2,L3,seq					44	0
+count	spec,s2,c2,L3,seq	120	0			45	0
+count	rs,s2,c2,L3,seq	120	0			45	0
+export-impl	rs,s2,c2,L3,seq					44	0
+join	rs,s2,c2,L3,seq			0	conforms	13	0
+count	sdk,s2,c2,L3,seq	60	0			27	0
+export-impl	sdk,s2,c2,L3,seq					24	0
+join	sdk,s2,c2,L3,seq			0	conforms	13	0
+count	visited,s2,c2,L3,seq	12	0			16	0
+export-impl	visited,s2,c2,L3,seq					11	0
+join	visited,s2,c2,L3,seq			1	violation	13	1
+count	depth,s2,c2,L3,seq	12	0			16	0
+export-impl	depth,s2,c2,L3,seq					12	0
+join	depth,s2,c2,L3,seq			1	violation	13	1
+count	visited-exec,s2,c2,L3,seq	60	0			28	0
+export-impl	visited-exec,s2,c2,L3,seq					25	0
+join	visited-exec,s2,c2,L3,seq			1	violation	13	1
+export-spec	spec,s2,c2,L3,conc					184	0
+count	spec,s2,c2,L3,conc	612	0			169	0
+count	rs,s2,c2,L3,conc	612	0			170	0
+export-impl	rs,s2,c2,L3,conc					185	0
+join	rs,s2,c2,L3,conc			0	conforms	13	0
+count	sdk,s2,c2,L3,conc	200	3			60	0
+export-impl	sdk,s2,c2,L3,conc					61	0
+join	sdk,s2,c2,L3,conc			1	violation	13	1
+count	visited,s2,c2,L3,conc	66	0			27	0
+export-impl	visited,s2,c2,L3,conc					25	0
+join	visited,s2,c2,L3,conc			3	violation	13	1
+count	depth,s2,c2,L3,conc	66	0			28	0
+export-impl	depth,s2,c2,L3,conc					25	0
+join	depth,s2,c2,L3,conc			3	violation	13	1
+count	visited-exec,s2,c2,L3,conc	200	3			60	0
+export-impl	visited-exec,s2,c2,L3,conc					62	0
+join	visited-exec,s2,c2,L3,conc			4	violation	13	1

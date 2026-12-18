@@ -51,11 +51,29 @@
 //! set), two placements: `visited` / `depth` refuse at admission, before a slot is taken
 //! (the best case for the mitigation); `visited-exec` refuses inside the agent, on a slot.
 //! `depth`: a request at hop > 1 is refused (one nested call allowed).
+//!
+//! Start-wait timeout (ours; an upstream proposal, not a2a-java code): `sdk` plus a bound on the
+//! time a delegating agent's blocking call waits for the callee's turn to START. Timing is
+//! abstracted: the limit may expire at any moment while the turn is queued.
+//! - The caller (executor) sends `Req`, then its timer's `Cancel{chain, hop}` to the callee's
+//!   admission process, then waits for `Resp` or `TimedOut`. Channels are FIFO, so the admission
+//!   reads `Req` before `Cancel`.
+//! - The admission (the queue's owner) decides: turn still queued -> `TimedOut` to the caller
+//!   (`-keep`: the queued turn stays and is marked abandoned; `-drop`: it is removed); turn already
+//!   on a slot (or done) -> the `Cancel` is ignored and the caller waits for `Resp` as in `sdk`.
+//! - Caller on `TimedOut`: answers its own caller/client `ok = false`, its turn ends (`Done`).
+//! - An abandoned turn (`-keep`) runs like any turn (delegating with the same timer) but answers
+//!   nobody. A dropped turn (`-drop`) never runs; the admission processes of the hops it would have
+//!   reached are told (`Gone`) so that they stop waiting for them (L = 3 only).
+//! - `sdk-tmo-*` (armed): every delegation's timer is armed; the engine explores whether its
+//!   `Cancel` reaches the admission before or after the turn starts (fires while queued or not).
+//!   `sdk-tmo-*-nd`: whether the timer is armed at all is a `traceforge::nondet()` choice of the
+//!   caller; the not-armed branch waits without a limit, as `sdk`.
 
 use std::collections::VecDeque;
 
 use traceforge::thread::{self, JoinHandle, ThreadId};
-use traceforge::{recv_msg_block, send_msg, send_msg_as, Visibility};
+use traceforge::{cover, recv_msg_block, send_msg, send_msg_as, Visibility};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Form {
@@ -65,6 +83,16 @@ pub enum Form {
     Visited,
     Depth,
     VisitedExec,
+    /// `sdk` + start-wait timeout; the timed-out turn stays queued (`nd`: armed by `nondet()`).
+    TmoKeep { nd: bool },
+    /// `sdk` + start-wait timeout; the timed-out turn is removed (`nd`: armed by `nondet()`).
+    TmoDrop { nd: bool },
+}
+
+impl Form {
+    pub fn tmo(self) -> bool {
+        matches!(self, Form::TmoKeep { .. } | Form::TmoDrop { .. })
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -77,7 +105,7 @@ pub struct Args {
 }
 
 pub const USAGE: &str =
-    "usage: <bin> <subcommand> [options] -- <spec|rs|sdk|visited|depth|visited-exec>,s<k>,c<n>,L<l>,<seq|conc>";
+    "usage: <bin> <subcommand> [options] -- <spec|rs|sdk|visited|depth|visited-exec|sdk-tmo-keep|sdk-tmo-drop|sdk-tmo-keep-nd|sdk-tmo-drop-nd>,s<k>,c<n>,L<l>,<seq|conc>";
 
 pub fn usage(why: String) -> ! {
     eprintln!("{why}\n{USAGE}");
@@ -106,6 +134,10 @@ pub fn parse(a: &[String]) -> Args {
         "visited" => Form::Visited,
         "depth" => Form::Depth,
         "visited-exec" => Form::VisitedExec,
+        "sdk-tmo-keep" => Form::TmoKeep { nd: false },
+        "sdk-tmo-drop" => Form::TmoDrop { nd: false },
+        "sdk-tmo-keep-nd" => Form::TmoKeep { nd: true },
+        "sdk-tmo-drop-nd" => Form::TmoDrop { nd: true },
         x => usage(format!("unknown form `{x}`")),
     };
     let (s, c, l) = (num(f[1], "s"), num(f[2], "c"), num(f[3], "L"));
@@ -194,7 +226,26 @@ pub enum Msg {
     Go,
     /// Main -> every process, invisible, first: the peers' thread ids.
     Init(Peers),
+    // The start-wait timeout forms only (appended, so the variants above are unchanged).
+    /// Caller's timer -> callee's admission: give up on the turn of `chain` at `hop` if it has
+    /// not started.
+    Cancel { chain: u8, hop: u8 },
+    /// Admission -> caller: the turn was still queued; the caller's call fails.
+    TimedOut { chain: u8 },
+    /// Admission -> executor (`-keep`): run an abandoned turn (its caller timed out); no answer.
+    Abandoned { chain: u8, hop: u8, visited: u8 },
+    /// Admission -> admission (`-drop`): the turn of `chain` at `hop` will never be requested
+    /// (an earlier hop was removed from a queue).
+    Gone { chain: u8, hop: u8 },
 }
+
+/// Coverage goals counted per execution by `main.rs`'s `tally` (names are its column keys).
+pub const COV_CLIENT_ANSWER: &str = "client_answer";
+pub const COV_CLIENT_ERR: &str = "client_err";
+pub const COV_TIMED_OUT: &str = "timed_out";
+pub const COV_CANCEL_IGNORED: &str = "cancel_ignored";
+pub const COV_ABANDONED_RAN: &str = "abandoned_ran";
+pub const COV_DROPPED: &str = "dropped";
 
 /// The thread ids main hands to every process.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -242,6 +293,14 @@ fn reply(p: &Peers, to: Option<Slot>, chain: u8, ok: bool) {
     send_msg(t, Msg::Resp { chain, ok });
 }
 
+/// `-drop`: the hop `hop` of `chain` (and so every later hop) will never be requested; tell its
+/// agent's admission process.
+fn gone(args: &Args, p: &Peers, chain: u8, hop: u8) {
+    if (hop as usize) < args.l {
+        send_msg(p.adm[ix(at(chain, hop))], Msg::Gone { chain, hop });
+    }
+}
+
 /// The admission process of agent X (handler + executor queue).
 fn admission(args: Args, x: Ag, p: Peers) {
     let n = slots(&args, x);
@@ -249,9 +308,15 @@ fn admission(args: Args, x: Ag, p: Peers) {
     let mut queue: VecDeque<Msg> = VecDeque::new();
     let mut handled = 0;
     let total = jobs(&args, x);
+    // Start-wait timeout forms: the (chain, hop) pairs admitted so far (a `Cancel` must follow its
+    // `Req` on the FIFO channel; a `Cancel` for a pair not admitted would contradict that).
+    let mut admitted: Vec<(u8, u8)> = Vec::new();
     while handled < total {
         match recv_msg_block::<Msg>() {
             Msg::Req { chain, hop, visited, from } => {
+                if args.form.tmo() {
+                    admitted.push((chain, hop));
+                }
                 let refuse = match args.form {
                     Form::Visited => visited & x.bit() != 0,
                     Form::Depth => hop > 1,
@@ -278,6 +343,44 @@ fn admission(args: Args, x: Ag, p: Peers) {
                     None => idle[w as usize] = true,
                 }
             }
+            Msg::Cancel { chain, hop } if args.form.tmo() => {
+                assert!(admitted.contains(&(chain, hop)), "admission {}: Cancel before Req ({chain}, {hop})", x.name());
+                let pos = queue.iter().position(|m| match m {
+                    Msg::Run { chain: c2, hop: h2, .. } => *c2 == chain && *h2 == hop,
+                    _ => false,
+                });
+                match pos {
+                    // The turn has started (or is done): the timer no longer fires.
+                    None => {
+                        cover!(COV_CANCEL_IGNORED);
+                    }
+                    Some(i) => {
+                        let (from, visited) = match &queue[i] {
+                            Msg::Run { from, visited, .. } => (*from, *visited),
+                            _ => unreachable!(),
+                        };
+                        let Some(Slot { ag, w }) = from else {
+                            panic!("admission {}: Cancel for a client's request", x.name())
+                        };
+                        cover!(COV_TIMED_OUT);
+                        send_msg(p.exe[ix(ag)][w as usize], Msg::TimedOut { chain });
+                        match args.form {
+                            Form::TmoKeep { .. } => queue[i] = Msg::Abandoned { chain, hop, visited },
+                            Form::TmoDrop { .. } => {
+                                cover!(COV_DROPPED);
+                                queue.remove(i);
+                                handled += 1;
+                                gone(&args, &p, chain, hop + 1);
+                            }
+                            _ => unreachable!(),
+                        }
+                    }
+                }
+            }
+            Msg::Gone { chain, hop } if args.form.tmo() => {
+                handled += 1;
+                gone(&args, &p, chain, hop + 1);
+            }
             m => panic!("admission {}: unexpected {m:?}", x.name()),
         }
     }
@@ -291,6 +394,17 @@ fn admission(args: Args, x: Ag, p: Peers) {
 fn executor(args: Args, x: Ag, w: u8, p: Peers) {
     loop {
         match recv_msg_block::<Msg>() {
+            Msg::Run { chain, hop, visited, from } if args.form.tmo() => {
+                let ok = tmo_turn(&args, x, w, &p, chain, hop, visited);
+                reply(&p, from, chain, ok);
+                send_msg(p.adm[ix(x)], Msg::Done { w });
+            }
+            Msg::Abandoned { chain, hop, visited } if args.form.tmo() => {
+                // The caller gave up on this turn: it runs, and its answer goes to nobody.
+                cover!(COV_ABANDONED_RAN);
+                let _ = tmo_turn(&args, x, w, &p, chain, hop, visited);
+                send_msg(p.adm[ix(x)], Msg::Done { w });
+            }
             Msg::Run { chain, hop, visited, from } => {
                 let ok = if args.form == Form::VisitedExec && visited & x.bit() != 0 {
                     false
@@ -316,6 +430,32 @@ fn executor(args: Args, x: Ag, w: u8, p: Peers) {
     }
 }
 
+/// The agent's turn in the start-wait timeout forms: a hop before the chain's last delegates, arms
+/// the start-wait timer (always, or by `nondet()` in the `-nd` forms) and waits, holding the slot,
+/// for the answer or for `TimedOut`. Returns the turn's `ok`.
+fn tmo_turn(args: &Args, x: Ag, w: u8, p: &Peers, chain: u8, hop: u8, visited: u8) -> bool {
+    if (hop as usize) + 1 >= args.l {
+        return true;
+    }
+    let y = x.other();
+    send_msg(
+        p.adm[ix(y)],
+        Msg::Req { chain, hop: hop + 1, visited: visited | x.bit(), from: Some(Slot { ag: x, w }) },
+    );
+    let armed = match args.form {
+        Form::TmoKeep { nd: true } | Form::TmoDrop { nd: true } => traceforge::nondet(),
+        _ => true,
+    };
+    if armed {
+        send_msg(p.adm[ix(y)], Msg::Cancel { chain, hop: hop + 1 });
+    }
+    match recv_msg_block::<Msg>() {
+        Msg::Resp { chain: c2, ok } if c2 == chain => ok,
+        Msg::TimedOut { chain: c2 } if c2 == chain && armed => false,
+        m => panic!("executor {}.w{}: unexpected {m:?}", x.name(), w + 1),
+    }
+}
+
 /// Client i: sends chain i's request to its first agent and waits for the answer.
 fn client(args: Args, chain: u8, p: Peers) {
     if args.seq && chain > 1 {
@@ -326,7 +466,13 @@ fn client(args: Args, chain: u8, p: Peers) {
     }
     send_msg(p.adm[ix(origin(chain))], Msg::Req { chain, hop: 0, visited: 0, from: None });
     match recv_msg_block::<Msg>() {
-        Msg::Resp { chain: c2, .. } if c2 == chain => {}
+        Msg::Resp { chain: c2, ok } if c2 == chain => {
+            if args.form.tmo() {
+                cover!(COV_CLIENT_ANSWER);
+                // In these forms nothing refuses, so `ok = false` is a timeout's error.
+                cover!(COV_CLIENT_ERR, !ok);
+            }
+        }
         m => panic!("client {chain}: unexpected {m:?}"),
     }
     if args.seq && (chain as usize) < args.c {
