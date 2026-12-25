@@ -1,0 +1,17 @@
+
+=== Rayon Exploration Results ===
+Total time: 4912.633807461s
+Number of workers: 4742865
+Total executions: 285900816 (285900816 complete, 0 blocked)
+Max graph events: 141
+=============================================
+
+execs=285900816 blocked=0
+obs_complete=285900816 obs_blocked=0 obs_other=0 bad_answers=0
+client_err=100985280 client_err_in_blocked=0
+timed_out=100985280 timed_out_in_blocked=0
+cancel_ignored=284495696 cancel_ignored_in_blocked=0
+abandoned_ran=100985280 abandoned_ran_in_blocked=0
+dropped=0 dropped_in_blocked=0
+consistent=true
+EXIT 0 wall 4917 s Fri Dec 18 11:26:23 AM CET 2026
