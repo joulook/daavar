@@ -25,6 +25,9 @@
 //! Forms `sdk-tmo-keep`, `sdk-tmo-drop` (and `-nd` variants), ours: `sdk` plus the start-wait
 //! timeout proposed upstream (see `model.rs`); no Java twin. For these forms the property is read
 //! only as "no terminal blocked execution": all slots may wait for a while with a cancel pending.
+//! Forms `sdk-dlg-unb`, `sdk-dlg-bnd`, ours: `sdk` with the outbound call moved to a delegation
+//! executor (unbounded, or `s` threads then a FIFO queue; see `model.rs`); no Java twin. `tally`
+//! runs them too (they place no coverage goals: its goal columns stay 0).
 //! Extra subcommand `tally -- <ARGS>` (ours, not the engine's): per-execution counts of their timeout events.
 
 mod model;

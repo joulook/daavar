@@ -69,6 +69,26 @@
 //!   `Cancel` reaches the admission before or after the turn starts (fires while queued or not).
 //!   `sdk-tmo-*-nd`: whether the timer is armed at all is a `traceforge::nondet()` choice of the
 //!   caller; the not-armed branch waits without a limit, as `sdk`.
+//!
+//! Delegation executor (ours; the fix proposed upstream for a2a-java issue 1422, not code at the
+//! pins above): `sdk` with the agent's outbound call moved off the agent pool. A delegating turn
+//! (`Run` on an agent-pool slot) calls `emitter.startWork()`, submits the outbound call to the
+//! agent's delegation executor and returns at once (`Done`: the agent-pool slot is free). The
+//! delegation task sends the nested `Req`, waits for its `Resp` holding its delegation thread, then
+//! answers the turn's caller (`emitter.complete()`) and frees the thread. A last-hop turn answers
+//! on the agent-pool slot, as in `sdk`.
+//! - `sdk-dlg-unb`: an unbounded delegation executor (`Executors.newCachedThreadPool()`): the
+//!   agent gets as many delegation threads as it can receive delegation tasks, so none queues.
+//! - `sdk-dlg-bnd`: a delegation executor of the agent pool's shape: `s` threads, then a FIFO
+//!   queue (the queue never fills within the domain, so the pool never grows).
+//! - Answer rule: the callee answers when its task reaches a terminal state, i.e. at
+//!   `emitter.complete()` in the delegation task (A2A v1.0.0 l.448, as for the other forms). Not
+//!   every SDK handler does this: a blocking handler that returns once `execute` has returned
+//!   would answer earlier, with a non-terminal task; that reading is not modelled here.
+//! - Both executors' queues are kept by the agent's one admission process; the delegation threads
+//!   are `X.d1..`, held in `Peers::exe` after the agent-pool slots (slot index `s + k`), so `reply`
+//!   and `Done` address them like slots. `Submit` (slot -> admission) puts a delegation task in
+//!   the delegation queue, `Delegate` (admission -> delegation thread) starts it.
 
 use std::collections::VecDeque;
 
@@ -87,11 +107,18 @@ pub enum Form {
     TmoKeep { nd: bool },
     /// `sdk` + start-wait timeout; the timed-out turn is removed (`nd`: armed by `nondet()`).
     TmoDrop { nd: bool },
+    /// `sdk` + an unbounded delegation executor.
+    DlgUnb,
+    /// `sdk` + a delegation executor of `s` threads and a FIFO queue.
+    DlgBnd,
 }
 
 impl Form {
     pub fn tmo(self) -> bool {
         matches!(self, Form::TmoKeep { .. } | Form::TmoDrop { .. })
+    }
+    pub fn dlg(self) -> bool {
+        matches!(self, Form::DlgUnb | Form::DlgBnd)
     }
 }
 
@@ -105,7 +132,7 @@ pub struct Args {
 }
 
 pub const USAGE: &str =
-    "usage: <bin> <subcommand> [options] -- <spec|rs|sdk|visited|depth|visited-exec|sdk-tmo-keep|sdk-tmo-drop|sdk-tmo-keep-nd|sdk-tmo-drop-nd>,s<k>,c<n>,L<l>,<seq|conc>";
+    "usage: <bin> <subcommand> [options] -- <spec|rs|sdk|visited|depth|visited-exec|sdk-tmo-keep|sdk-tmo-drop|sdk-tmo-keep-nd|sdk-tmo-drop-nd|sdk-dlg-unb|sdk-dlg-bnd>,s<k>,c<n>,L<l>,<seq|conc>";
 
 pub fn usage(why: String) -> ! {
     eprintln!("{why}\n{USAGE}");
@@ -138,6 +165,8 @@ pub fn parse(a: &[String]) -> Args {
         "sdk-tmo-drop" => Form::TmoDrop { nd: false },
         "sdk-tmo-keep-nd" => Form::TmoKeep { nd: true },
         "sdk-tmo-drop-nd" => Form::TmoDrop { nd: true },
+        "sdk-dlg-unb" => Form::DlgUnb,
+        "sdk-dlg-bnd" => Form::DlgBnd,
         x => usage(format!("unknown form `{x}`")),
     };
     let (s, c, l) = (num(f[1], "s"), num(f[2], "c"), num(f[3], "L"));
@@ -237,6 +266,11 @@ pub enum Msg {
     /// Admission -> admission (`-drop`): the turn of `chain` at `hop` will never be requested
     /// (an earlier hop was removed from a queue).
     Gone { chain: u8, hop: u8 },
+    // The delegation executor forms only (appended).
+    /// Agent-pool slot -> its admission: submit the turn's outbound call to the delegation executor.
+    Submit { chain: u8, hop: u8, visited: u8, from: Option<Slot> },
+    /// Admission -> delegation thread: run the delegation task (the thread is taken).
+    Delegate { chain: u8, hop: u8, visited: u8, from: Option<Slot> },
 }
 
 /// Coverage goals counted per execution by `main.rs`'s `tally` (names are its column keys).
@@ -285,6 +319,30 @@ fn slots(args: &Args, x: Ag) -> usize {
     }
 }
 
+/// Delegation tasks agent X receives in a run of a delegation form: the hops of all chains at X
+/// that are not their chain's last (nothing refuses in these forms).
+fn dlg_jobs(args: &Args, x: Ag) -> usize {
+    let mut n = 0;
+    for i in 1..=args.c as u8 {
+        for h in 0..args.l as u8 {
+            if at(i, h) == x && (h as usize) + 1 < args.l {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+/// Delegation threads per agent: none outside the delegation forms; `sdk-dlg-unb` one per
+/// delegation task the agent can receive (none ever queues); `sdk-dlg-bnd` `s`.
+fn dthreads(args: &Args, x: Ag) -> usize {
+    match args.form {
+        Form::DlgUnb => dlg_jobs(args, x).max(1),
+        Form::DlgBnd => args.s,
+        _ => 0,
+    }
+}
+
 fn reply(p: &Peers, to: Option<Slot>, chain: u8, ok: bool) {
     let t = match to {
         None => p.cli[chain as usize - 1],
@@ -307,7 +365,15 @@ fn admission(args: Args, x: Ag, p: Peers) {
     let mut idle = vec![true; n];
     let mut queue: VecDeque<Msg> = VecDeque::new();
     let mut handled = 0;
-    let total = jobs(&args, x);
+    let mut total = jobs(&args, x);
+    // Delegation forms: the delegation executor's threads (slot indices n..n+nd), its queue, and
+    // its tasks, which count towards `total` (each ends with a `Done` from a delegation thread).
+    let nd = dthreads(&args, x);
+    let mut didle = vec![true; nd];
+    let mut dqueue: VecDeque<Msg> = VecDeque::new();
+    if args.form.dlg() {
+        total += dlg_jobs(&args, x);
+    }
     // Start-wait timeout forms: the (chain, hop) pairs admitted so far (a `Cancel` must follow its
     // `Req` on the FIFO channel; a `Cancel` for a pair not admitted would contradict that).
     let mut admitted: Vec<(u8, u8)> = Vec::new();
@@ -334,6 +400,25 @@ fn admission(args: Args, x: Ag, p: Peers) {
                         send_msg(p.exe[ix(x)][w], run);
                     }
                     None => queue.push_back(run),
+                }
+            }
+            Msg::Submit { chain, hop, visited, from } if args.form.dlg() => {
+                let task = Msg::Delegate { chain, hop, visited, from };
+                match didle.iter().position(|b| *b) {
+                    Some(k) => {
+                        didle[k] = false;
+                        send_msg(p.exe[ix(x)][n + k], task);
+                    }
+                    None => dqueue.push_back(task),
+                }
+            }
+            Msg::Done { w } if args.form.dlg() && (w as usize) >= n => {
+                // A delegation thread finished its task.
+                handled += 1;
+                let k = w as usize - n;
+                match dqueue.pop_front() {
+                    Some(task) => send_msg(p.exe[ix(x)][n + k], task),
+                    None => didle[k] = true,
                 }
             }
             Msg::Done { w } => {
@@ -394,6 +479,15 @@ fn admission(args: Args, x: Ag, p: Peers) {
 fn executor(args: Args, x: Ag, w: u8, p: Peers) {
     loop {
         match recv_msg_block::<Msg>() {
+            Msg::Run { chain, hop, visited, from } if args.form.dlg() => {
+                if (hop as usize) + 1 < args.l {
+                    // startWork(), submit the outbound call to the delegation executor, return.
+                    send_msg(p.adm[ix(x)], Msg::Submit { chain, hop, visited, from });
+                } else {
+                    reply(&p, from, chain, true);
+                }
+                send_msg(p.adm[ix(x)], Msg::Done { w });
+            }
             Msg::Run { chain, hop, visited, from } if args.form.tmo() => {
                 let ok = tmo_turn(&args, x, w, &p, chain, hop, visited);
                 reply(&p, from, chain, ok);
@@ -426,6 +520,31 @@ fn executor(args: Args, x: Ag, w: u8, p: Peers) {
             }
             Msg::Stop => return,
             m => panic!("executor {}.w{}: unexpected {m:?}", x.name(), w + 1),
+        }
+    }
+}
+
+/// Delegation thread k of agent X (delegation forms; slot index `w = s + k`): the delegation task
+/// makes the blocking outbound call, waits for its answer holding the thread, then completes the
+/// turn (answers its caller) and frees the thread.
+fn delegator(args: Args, x: Ag, w: u8, p: Peers) {
+    loop {
+        match recv_msg_block::<Msg>() {
+            Msg::Delegate { chain, hop, visited, from } => {
+                let y = x.other();
+                send_msg(
+                    p.adm[ix(y)],
+                    Msg::Req { chain, hop: hop + 1, visited: visited | x.bit(), from: Some(Slot { ag: x, w }) },
+                );
+                let ok = match recv_msg_block::<Msg>() {
+                    Msg::Resp { chain: c2, ok } if c2 == chain => ok,
+                    m => panic!("delegation thread {}.d{}: unexpected {m:?}", x.name(), w as usize + 1 - args.s),
+                };
+                reply(&p, from, chain, ok);
+                send_msg(p.adm[ix(x)], Msg::Done { w });
+            }
+            Msg::Stop => return,
+            m => panic!("delegation thread {}.d{}: unexpected {m:?}", x.name(), w as usize + 1 - args.s),
         }
     }
 }
@@ -506,6 +625,11 @@ pub fn program(args: Args) {
         adm.push(spawn(x.name().to_string(), Box::new(move || admission(args, x, wiring(me)))));
         for w in 0..slots(&args, x) as u8 {
             let t = spawn(format!("{}.w{}", x.name(), w + 1), Box::new(move || executor(args, x, w, wiring(me))));
+            exe[ix(x)].push(t);
+        }
+        for k in 0..dthreads(&args, x) {
+            let w = (slots(&args, x) + k) as u8;
+            let t = spawn(format!("{}.d{}", x.name(), k + 1), Box::new(move || delegator(args, x, w, wiring(me))));
             exe[ix(x)].push(t);
         }
     }

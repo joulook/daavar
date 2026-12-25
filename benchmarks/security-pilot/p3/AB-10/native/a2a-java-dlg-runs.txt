@@ -1,0 +1,61 @@
+== run 1 (a2a-java 369ee867 server-common, mvn -o -B -pl server-common test -Dtest=DelegationExecutorPoolTest; JDK 21.0.13, Maven 3.9.9)
+[ERROR] Tests run: 7, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 24.56 s <<< FAILURE! -- in org.a2aproject.sdk.server.requesthandlers.DelegationExecutorPoolTest
+[ERROR] org.a2aproject.sdk.server.requesthandlers.DelegationExecutorPoolTest.boundedThreeHopTerminalWait -- Time elapsed: 20.04 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <10> but was: <0>
+[ERROR]   DelegationExecutorPoolTest.boundedThreeHopTerminalWait:276 expected: <10> but was: <0>
+testcase name="boundedThreeHopTerminalWaitBelowCore" time="1.249"
+testcase name="boundedTwoHopTerminalWait" time="0.61"
+testcase name="cachedTwoHopTerminalWait" time="0.625"
+testcase name="cachedThreeHopTerminalWait" time="0.735"
+testcase name="boundedThreeHopTerminalWait" time="20.039"
+testcase name="cachedTwoHopSdkWait" time="0.59"
+testcase name="boundedThreeHopSdkWait" time="0.681"
+AB10-DLG delegation=bounded hops=3 wait=terminal k=4: 8 of 8 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=1, call returned TASK_STATE_WORKING=7}; nested calls {returned TASK_STATE_COMPLETED=11, returned TASK_STATE_WORKING then TASK_STATE_COMPLETED=5}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=2 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=10}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=cached hops=2 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=8, call returned TASK_STATE_WORKING=2}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=cached hops=3 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=1, call returned TASK_STATE_WORKING=9}; nested calls {returned TASK_STATE_COMPLETED=19, returned TASK_STATE_WORKING then TASK_STATE_COMPLETED=1}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=3 wait=terminal k=5: 0 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_WORKING=10}; nested calls {}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 5 queued 5, B active 5 queued 5
+AB10-DLG delegation=cached hops=2 wait=sdk k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=7, call returned TASK_STATE_WORKING=3}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=3 wait=sdk k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=1, call returned TASK_STATE_WORKING=9}; nested calls {returned TASK_STATE_COMPLETED=9, returned TASK_STATE_WORKING=7}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 2 queued 0, B active 2 queued 0
+== run 2 (a2a-java 369ee867 server-common, mvn -o -B -pl server-common test -Dtest=DelegationExecutorPoolTest; JDK 21.0.13, Maven 3.9.9)
+[ERROR] Tests run: 7, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 24.58 s <<< FAILURE! -- in org.a2aproject.sdk.server.requesthandlers.DelegationExecutorPoolTest
+[ERROR] org.a2aproject.sdk.server.requesthandlers.DelegationExecutorPoolTest.boundedThreeHopTerminalWait -- Time elapsed: 20.04 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <10> but was: <0>
+[ERROR]   DelegationExecutorPoolTest.boundedThreeHopTerminalWait:276 expected: <10> but was: <0>
+testcase name="boundedThreeHopTerminalWaitBelowCore" time="1.23"
+testcase name="boundedTwoHopTerminalWait" time="0.604"
+testcase name="cachedTwoHopTerminalWait" time="0.626"
+testcase name="cachedThreeHopTerminalWait" time="0.748"
+testcase name="boundedThreeHopTerminalWait" time="20.043"
+testcase name="cachedTwoHopSdkWait" time="0.601"
+testcase name="boundedThreeHopSdkWait" time="0.691"
+AB10-DLG delegation=bounded hops=3 wait=terminal k=4: 8 of 8 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_WORKING=8}; nested calls {returned TASK_STATE_COMPLETED=12, returned TASK_STATE_WORKING then TASK_STATE_COMPLETED=4}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=2 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=9, call returned TASK_STATE_WORKING=1}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=cached hops=2 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=9, call returned TASK_STATE_WORKING=1}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=cached hops=3 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=2, call returned TASK_STATE_WORKING=8}; nested calls {returned TASK_STATE_COMPLETED=14, returned TASK_STATE_WORKING then TASK_STATE_COMPLETED=6}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=3 wait=terminal k=5: 0 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_WORKING=10}; nested calls {}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 5 queued 5, B active 5 queued 5
+AB10-DLG delegation=cached hops=2 wait=sdk k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=10}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=3 wait=sdk k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=2, call returned TASK_STATE_WORKING=8}; nested calls {returned TASK_STATE_COMPLETED=9, returned TASK_STATE_WORKING=6}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 5 queued 0, B active 0 queued 0
+== run 3 (a2a-java 369ee867 server-common, mvn -o -B -pl server-common test -Dtest=DelegationExecutorPoolTest; JDK 21.0.13, Maven 3.9.9)
+[ERROR] Tests run: 7, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 24.50 s <<< FAILURE! -- in org.a2aproject.sdk.server.requesthandlers.DelegationExecutorPoolTest
+[ERROR] org.a2aproject.sdk.server.requesthandlers.DelegationExecutorPoolTest.boundedThreeHopTerminalWait -- Time elapsed: 20.04 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <10> but was: <0>
+[ERROR]   DelegationExecutorPoolTest.boundedThreeHopTerminalWait:276 expected: <10> but was: <0>
+testcase name="boundedThreeHopTerminalWaitBelowCore" time="1.243"
+testcase name="boundedTwoHopTerminalWait" time="0.623"
+testcase name="cachedTwoHopTerminalWait" time="0.616"
+testcase name="cachedThreeHopTerminalWait" time="0.707"
+testcase name="boundedThreeHopTerminalWait" time="20.037"
+testcase name="cachedTwoHopSdkWait" time="0.593"
+testcase name="boundedThreeHopSdkWait" time="0.651"
+AB10-DLG delegation=bounded hops=3 wait=terminal k=4: 8 of 8 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_WORKING=8}; nested calls {returned TASK_STATE_COMPLETED=12, returned TASK_STATE_WORKING then TASK_STATE_COMPLETED=4}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=2 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=10}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=cached hops=2 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=8, call returned TASK_STATE_WORKING=2}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=cached hops=3 wait=terminal k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=2, call returned TASK_STATE_WORKING=8}; nested calls {returned TASK_STATE_COMPLETED=18, returned TASK_STATE_WORKING then TASK_STATE_COMPLETED=2}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=3 wait=terminal k=5: 0 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_WORKING=10}; nested calls {}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 5 queued 5, B active 5 queued 5
+AB10-DLG delegation=cached hops=2 wait=sdk k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=6, call returned TASK_STATE_WORKING=4}; nested calls {returned TASK_STATE_COMPLETED=10}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 0 queued 0
+AB10-DLG delegation=bounded hops=3 wait=sdk k=5: 10 of 10 outer tasks COMPLETED in 20 s; clients {call returned TASK_STATE_COMPLETED=4, call returned TASK_STATE_WORKING=6}; nested calls {returned TASK_STATE_COMPLETED=12, returned TASK_STATE_WORKING=5}; agent pool A active 0 queued 0, B active 0 queued 0; delegation pool A active 0 queued 0, B active 3 queued 0
+== CrossingDelegationPoolTest on the same copy (control)
+AB10 k=5: 0 of 10 chains finished in 20 s; pool A active 5 queued 5, pool B active 5 queued 5
+AB10 k=4: 8 of 8 chains finished in 20 s; pool A active 0 queued 0, pool B active 0 queued 0
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 20.80 s <<< FAILURE! -- in org.a2aproject.sdk.server.requesthandlers.CrossingDelegationPoolTest
