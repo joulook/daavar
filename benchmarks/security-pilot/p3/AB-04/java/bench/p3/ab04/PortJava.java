@@ -139,8 +139,20 @@ final class PortJava {
 
     /** The MainQueue's children and their consumers. Ends after the bus's and the handler's harness ends. */
     static void mainq(Tid bus, Tid handler, Tid[] writer) {
+        mainq(bus, handler, writer, 0, new Notes.Notifier(-1, null));
+    }
+
+    /**
+     * Split and second client (README): {@code held} (0 = none) is the request id of the second client's stream, tapped
+     * before the scenario starts; {@code nt} notes the enqueue of an event into the observer's open streams (one note
+     * per distribution, which is one atomic step here), before the enqueue.
+     */
+    static void mainq(Tid bus, Tid handler, Tid[] writer, int held, Notes.Notifier nt) {
         List<Integer> children = new ArrayList<>();   // request ids of tapped children, in tap order (EQ:577)
         List<Integer> closed = new ArrayList<>();     // children whose consumer completed at a final event
+        if (held != 0) {
+            children.add(held);
+        }
         boolean busDone = false;
         boolean handlerDone = false;
         while (!busDone || !handlerDone) {
@@ -149,6 +161,13 @@ final class PortJava {
                 children.add(t.req());
                 Channel.send(M, handler, new Tapped());
             } else if (msg instanceof Distribute d) {                            // EQ:815-842 (snapshot :821)
+                int reqs = 0;                                                    // the observer's open streams
+                for (int r : children) {
+                    reqs |= r == held || closed.contains(r) ? 0 : Msgs.bit(r);
+                }
+                if (reqs != 0) {
+                    nt.enq(d.ev(), reqs);
+                }
                 for (int r : children) {
                     if (closed.contains(r)) {
                         continue;                                                // EQ:829-833 (closed child skipped)
@@ -258,21 +277,31 @@ final class PortJava {
         if (first instanceof TaskItem ti) {
             nt.write(req, 0);
             Channel.send(M, observer, ti);
-            while (true) {
-                MpMessage m = Channel.recv(M, x -> x instanceof Item || x instanceof End);
-                if (m instanceof Item i) {
-                    nt.write(req, i.ev());
-                    Channel.send(M, observer, i);
-                    if (i.fin()) {
-                        break;
-                    }
-                } else {
-                    Channel.send(M, observer, m);
-                    break;
-                }
-            }
+            items(req, observer, nt);
         }
         nt.fin();
+    }
+
+    /** The second client's stream (README): open, its Task already written, before the scenario starts. No notes. */
+    static void heldWriter(int req, Tid client) {
+        items(req, client, new Notes.Notifier(-1, null));
+    }
+
+    /** The child queue's items in FIFO order, to the final item or the harness's End. */
+    private static void items(int req, Tid client, Notes.Notifier nt) {
+        while (true) {
+            MpMessage m = Channel.recv(M, x -> x instanceof Item || x instanceof End);
+            if (m instanceof Item i) {
+                nt.write(req, i.ev());
+                Channel.send(M, client, i);
+                if (i.fin()) {
+                    break;
+                }
+            } else {
+                Channel.send(M, client, m);
+                break;
+            }
+        }
     }
 
     /**

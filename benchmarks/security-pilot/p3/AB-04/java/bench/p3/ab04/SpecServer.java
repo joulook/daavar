@@ -55,10 +55,23 @@ final class SpecServer {
     private SpecServer() {}
 
     static void run(int events, Tid observer, Tid revoker, boolean close, Notes.Notifier nt) {
+        run(events, observer, revoker, close, nt, 0, null, false);
+    }
+
+    /**
+     * Second client (README): {@code held} (0 = none) is the request id of {@code keeper}'s stream, open before the
+     * scenario starts (no Write notes: the property is the observer's). {@code closeAll} (ours, a control that must
+     * fail the second client's check): the revocation step ends every stream of the task.
+     */
+    static void run(int events, Tid observer, Tid revoker, boolean close, Notes.Notifier nt, int held, Tid keeper,
+            boolean closeAll) {
         CommunicationModel m = CommunicationModel.P2P;
         int committed = 0;
         boolean fin = false;
         List<Integer> active = new ArrayList<>();
+        if (held != 0) {
+            active.add(held);
+        }
         int seen = 0;
         boolean bye = false;
         boolean granted = true;                                      // AB-04
@@ -69,6 +82,10 @@ final class SpecServer {
                 committed |= Msgs.bit(e.ev());
                 fin |= e.fin();
                 for (int r : active) {
+                    if (r == held) {
+                        Channel.send(m, keeper, new Item(r, e.ev(), e.fin()));
+                        continue;
+                    }
                     nt.write(r, e.ev());                             // AB-04
                     Channel.send(m, observer, new Item(r, e.ev(), e.fin()));
                 }
@@ -90,9 +107,13 @@ final class SpecServer {
                 nt.revoke();
                 if (close) {                                         // variant close (ours)
                     for (int r : active) {
-                        Channel.send(m, observer, new End(r));
+                        if (r != held) {
+                            Channel.send(m, observer, new End(r));
+                        } else if (closeAll) {
+                            Channel.send(m, keeper, new End(r));
+                        }
                     }
-                    active.clear();
+                    active.removeIf(r -> r != held || closeAll);
                 }
                 Channel.send(m, revoker, new RevokeOk());
             } else if (msg instanceof Bye) {
@@ -102,7 +123,7 @@ final class SpecServer {
             }
         }
         for (int r : active) {                                       // harness: still open at quiescence
-            Channel.send(m, observer, new End(r));
+            Channel.send(m, r == held ? keeper : observer, new End(r));
         }
         nt.fin();
     }

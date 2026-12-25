@@ -1,0 +1,280 @@
+args	stop_reason	executions	tally
+closeall,prod,1,final,1,conc,keep	exhausted	12	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,1,final,1,conc,keep	exhausted	12	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,1,final,1,conc,keep	exhausted	9	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,1,final,1,seq,keep	exhausted	11	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,1,final,1,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,1,final,1,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,1,final,2,conc,keep	exhausted	31	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,1,final,2,conc,keep	exhausted	31	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,1,final,2,conc,keep	exhausted	19	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,1,final,2,seq,keep	exhausted	26	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,1,final,2,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,1,final,2,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,2,final,1,conc,keep	exhausted	33	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,2,final,1,conc,keep	exhausted	33	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,2,final,1,conc,keep	exhausted	22	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=2
+closeall,prod,2,final,1,conc,keep	exhausted	18	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,2,final,1,conc,keep	exhausted	18	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=2
+closeall,prod,2,final,1,conc,keep	exhausted	14	task=0 ac=0 b=0 keep_after=2 keep_miss_after=2 keep_miss=2
+closeall,prod,2,final,1,seq,keep	exhausted	32	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,2,final,1,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,2,final,1,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=2
+closeall,prod,2,final,1,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,2,final,1,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=2
+closeall,prod,2,final,1,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=2 keep_miss_after=2 keep_miss=2
+closeall,prod,2,final,2,conc,keep	exhausted	136	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,2,final,2,conc,keep	exhausted	136	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,2,final,2,conc,keep	exhausted	74	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=2
+closeall,prod,2,final,2,conc,keep	exhausted	52	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,2,final,2,conc,keep	exhausted	52	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=2
+closeall,prod,2,final,2,conc,keep	exhausted	34	task=0 ac=0 b=0 keep_after=2 keep_miss_after=2 keep_miss=2
+closeall,prod,2,final,2,seq,keep	exhausted	126	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+closeall,prod,2,final,2,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=1
+closeall,prod,2,final,2,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=2
+closeall,prod,2,final,2,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=1
+closeall,prod,2,final,2,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=1 keep_miss_after=1 keep_miss=2
+closeall,prod,2,final,2,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=2 keep_miss_after=2 keep_miss=2
+close,prod,1,final,1,conc,keep	exhausted	24	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,1,final,1,conc,keep	exhausted	9	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,1,final,1,seq,keep	exhausted	14	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,1,final,1,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,1,final,2,conc,keep	exhausted	62	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,1,final,2,conc,keep	exhausted	19	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,1,final,2,seq,keep	exhausted	29	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,1,final,2,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,2,final,1,conc,keep	exhausted	88	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,2,final,1,conc,keep	exhausted	36	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,2,final,1,conc,keep	exhausted	14	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+close,prod,2,final,1,seq,keep	exhausted	40	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,2,final,1,seq,keep	exhausted	8	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,2,final,1,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+close,prod,2,final,2,conc,keep	exhausted	346	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,2,final,2,conc,keep	exhausted	104	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,2,final,2,conc,keep	exhausted	34	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+close,prod,2,final,2,seq,keep	exhausted	134	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+close,prod,2,final,2,seq,keep	exhausted	8	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+close,prod,2,final,2,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+port,late,1,final,1,conc,keep	exhausted	210	task=0 later=0 keep_miss=0
+port,late,1,final,1,conc,keep	exhausted	54	task=0 later=1 keep_miss=0
+port,late,1,final,1,conc,keep	exhausted	12	task=1 later=0 keep_miss=0
+port,late,1,final,1,conc,keep	exhausted	27	task=1 later=1 keep_miss=0
+port,late,1,final,1,conc	exhausted	210	task=0 later=0
+port,late,1,final,1,conc	exhausted	54	task=0 later=1
+port,late,1,final,1,conc	exhausted	12	task=1 later=0
+port,late,1,final,1,conc	exhausted	27	task=1 later=1
+port,late,1,final,1,seq,keep	exhausted	192	task=0 later=0 keep_miss=0
+port,late,1,final,1,seq	exhausted	192	task=0 later=0
+port,late,1,final,2,conc,keep	exhausted	2786	task=0 later=0 keep_miss=0
+port,late,1,final,2,conc,keep	exhausted	1482	task=0 later=1 keep_miss=0
+port,late,1,final,2,conc,keep	exhausted	540	task=0 later=2 keep_miss=0
+port,late,1,final,2,conc,keep	exhausted	132	task=1 later=0 keep_miss=0
+port,late,1,final,2,conc,keep	exhausted	408	task=1 later=1 keep_miss=0
+port,late,1,final,2,conc,keep	exhausted	330	task=1 later=2 keep_miss=0
+port,late,1,final,2,conc	exhausted	2786	task=0 later=0
+port,late,1,final,2,conc	exhausted	1482	task=0 later=1
+port,late,1,final,2,conc	exhausted	540	task=0 later=2
+port,late,1,final,2,conc	exhausted	132	task=1 later=0
+port,late,1,final,2,conc	exhausted	408	task=1 later=1
+port,late,1,final,2,conc	exhausted	330	task=1 later=2
+port,late,1,final,2,seq,keep	exhausted	2562	task=0 later=0 keep_miss=0
+port,late,1,final,2,seq	exhausted	2562	task=0 later=0
+port,late,2,final,1,conc,keep	exhausted	524	task=0 later=0 keep_miss=0
+port,late,2,final,1,conc,keep	exhausted	276	task=0 later=1 keep_miss=0
+port,late,2,final,1,conc,keep	exhausted	224	task=0 later=2 keep_miss=0
+port,late,2,final,1,conc,keep	exhausted	24	task=1 later=0 keep_miss=0
+port,late,2,final,1,conc,keep	exhausted	54	task=1 later=1 keep_miss=0
+port,late,2,final,1,conc,keep	exhausted	112	task=1 later=2 keep_miss=0
+port,late,2,final,1,conc	exhausted	524	task=0 later=0
+port,late,2,final,1,conc	exhausted	276	task=0 later=1
+port,late,2,final,1,conc	exhausted	224	task=0 later=2
+port,late,2,final,1,conc	exhausted	24	task=1 later=0
+port,late,2,final,1,conc	exhausted	54	task=1 later=1
+port,late,2,final,1,conc	exhausted	112	task=1 later=2
+port,late,2,final,1,seq,keep	exhausted	492	task=0 later=0 keep_miss=0
+port,late,2,final,1,seq	exhausted	492	task=0 later=0
+port,late,2,final,2,conc,keep	exhausted	23816	task=0 later=0 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	21372	task=0 later=1 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	21380	task=0 later=2 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	16080	task=0 later=3 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	11200	task=0 later=4 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	444	task=1 later=0 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	1392	task=1 later=1 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	3826	task=1 later=2 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	4518	task=1 later=3 keep_miss=0
+port,late,2,final,2,conc,keep	exhausted	7508	task=1 later=4 keep_miss=0
+port,late,2,final,2,conc	exhausted	23816	task=0 later=0
+port,late,2,final,2,conc	exhausted	21372	task=0 later=1
+port,late,2,final,2,conc	exhausted	21380	task=0 later=2
+port,late,2,final,2,conc	exhausted	16080	task=0 later=3
+port,late,2,final,2,conc	exhausted	11200	task=0 later=4
+port,late,2,final,2,conc	exhausted	444	task=1 later=0
+port,late,2,final,2,conc	exhausted	1392	task=1 later=1
+port,late,2,final,2,conc	exhausted	3826	task=1 later=2
+port,late,2,final,2,conc	exhausted	4518	task=1 later=3
+port,late,2,final,2,conc	exhausted	7508	task=1 later=4
+port,late,2,final,2,seq,keep	exhausted	23376	task=0 later=0 keep_miss=0
+port,late,2,final,2,seq	exhausted	23376	task=0 later=0
+port,prod,1,final,1,conc,keep	exhausted	282	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,conc,keep	exhausted	214	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,conc,keep	exhausted	72	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,conc,keep	exhausted	108	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,conc,keep	exhausted	12	task=1 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,conc,keep	exhausted	12	task=1 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,conc,keep	exhausted	63	task=1 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,conc,keep	exhausted	27	task=1 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,seq,keep	exhausted	264	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,1,seq,keep	exhausted	144	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	5110	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	1248	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	708	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	648	task=0 ac=0 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	3558	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	1620	task=0 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	192	task=1 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	72	task=1 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	696	task=1 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	654	task=1 ac=0 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	600	task=1 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,conc,keep	exhausted	660	task=1 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,seq,keep	exhausted	4854	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,1,final,2,seq,keep	exhausted	720	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	1224	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	432	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	688	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	496	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	384	task=0 ac=0 b=2 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	912	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	880	task=0 ac=1 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	576	task=0 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	24	task=1 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	24	task=1 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	24	task=1 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	126	task=1 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	126	task=1 ac=0 b=1 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	584	task=1 ac=0 b=2 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	54	task=1 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	392	task=1 ac=1 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,conc,keep	exhausted	112	task=1 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,seq,keep	exhausted	1192	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,seq,keep	exhausted	320	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,1,seq,keep	exhausted	480	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	132708	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	2784	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	4896	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	4836	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	23112	task=0 ac=0 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	4672	task=0 ac=0 b=2 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	14976	task=0 ac=0 b=4 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	128136	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	9888	task=0 ac=1 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	57792	task=0 ac=1 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	130700	task=0 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	69888	task=0 ac=2 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	99720	task=0 ac=3 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	53760	task=0 ac=4 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	1164	task=1 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	144	task=1 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	144	task=1 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	1992	task=1 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	1152	task=1 ac=0 b=1 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	4578	task=1 ac=0 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	7888	task=1 ac=0 b=2 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	5064	task=1 ac=0 b=3 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	27616	task=1 ac=0 b=4 keep_after=2 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	3696	task=1 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	6280	task=1 ac=1 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	20880	task=1 ac=1 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	10106	task=1 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	49208	task=1 ac=2 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	15228	task=1 ac=3 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,conc,keep	exhausted	20208	task=1 ac=4 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,seq,keep	exhausted	132012	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,seq,keep	exhausted	1920	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+port,prod,2,final,2,seq,keep	exhausted	2880	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+port,split,1,final,1,conc	exhausted	520	task=0 a=0 b=0 c=0
+port,split,1,final,1,conc	exhausted	144	task=0 a=0 b=0 c=1
+port,split,1,final,1,conc	exhausted	90	task=0 a=0 b=1 c=0
+port,split,1,final,1,conc	exhausted	132	task=0 a=1 b=0 c=0
+port,split,1,final,1,conc	exhausted	24	task=1 a=0 b=0 c=0
+port,split,1,final,1,conc	exhausted	48	task=1 a=0 b=0 c=1
+port,split,1,final,1,conc	exhausted	93	task=1 a=0 b=1 c=0
+port,split,1,final,1,conc	exhausted	12	task=1 a=1 b=0 c=0
+port,split,1,final,1,seq	exhausted	432	task=0 a=0 b=0 c=0
+port,split,1,final,2,conc	exhausted	7350	task=0 a=0 b=0 c=0
+port,split,1,final,2,conc	exhausted	1920	task=0 a=0 b=0 c=1
+port,split,1,final,2,conc	exhausted	1944	task=0 a=0 b=0 c=2
+port,split,1,final,2,conc	exhausted	1044	task=0 a=0 b=1 c=0
+port,split,1,final,2,conc	exhausted	756	task=0 a=0 b=2 c=0
+port,split,1,final,2,conc	exhausted	4446	task=0 a=1 b=0 c=0
+port,split,1,final,2,conc	exhausted	2100	task=0 a=2 b=0 c=0
+port,split,1,final,2,conc	exhausted	264	task=1 a=0 b=0 c=0
+port,split,1,final,2,conc	exhausted	696	task=1 a=0 b=0 c=1
+port,split,1,final,2,conc	exhausted	1008	task=1 a=0 b=0 c=2
+port,split,1,final,2,conc	exhausted	1116	task=1 a=0 b=1 c=0
+port,split,1,final,2,conc	exhausted	882	task=1 a=0 b=2 c=0
+port,split,1,final,2,conc	exhausted	480	task=1 a=1 b=0 c=0
+port,split,1,final,2,conc	exhausted	360	task=1 a=2 b=0 c=0
+port,split,1,final,2,seq	exhausted	6534	task=0 a=0 b=0 c=0
+port,split,2,final,1,conc	exhausted	4204	task=0 a=0 b=0 c=0
+port,split,2,final,1,conc	exhausted	2144	task=0 a=0 b=0 c=1
+port,split,2,final,1,conc	exhausted	1728	task=0 a=0 b=0 c=2
+port,split,2,final,1,conc	exhausted	800	task=0 a=0 b=1 c=0
+port,split,2,final,1,conc	exhausted	3080	task=0 a=0 b=1 c=1
+port,split,2,final,1,conc	exhausted	1280	task=0 a=0 b=2 c=0
+port,split,2,final,1,conc	exhausted	2772	task=0 a=1 b=0 c=0
+port,split,2,final,1,conc	exhausted	3400	task=0 a=1 b=0 c=1
+port,split,2,final,1,conc	exhausted	2232	task=0 a=1 b=1 c=0
+port,split,2,final,1,conc	exhausted	1488	task=0 a=2 b=0 c=0
+port,split,2,final,1,conc	exhausted	72	task=1 a=0 b=0 c=0
+port,split,2,final,1,conc	exhausted	96	task=1 a=0 b=0 c=1
+port,split,2,final,1,conc	exhausted	548	task=1 a=0 b=0 c=2
+port,split,2,final,1,conc	exhausted	372	task=1 a=0 b=1 c=0
+port,split,2,final,1,conc	exhausted	2064	task=1 a=0 b=1 c=1
+port,split,2,final,1,conc	exhausted	2704	task=1 a=0 b=2 c=0
+port,split,2,final,1,conc	exhausted	24	task=1 a=1 b=0 c=0
+port,split,2,final,1,conc	exhausted	424	task=1 a=1 b=0 c=1
+port,split,2,final,1,conc	exhausted	536	task=1 a=1 b=1 c=0
+port,split,2,final,1,conc	exhausted	64	task=1 a=2 b=0 c=0
+port,split,2,final,1,seq	exhausted	3852	task=0 a=0 b=0 c=0
+port,split,2,final,2,seq	exhausted	490176	task=0 a=0 b=0 c=0
+spec,prod,1,final,1,conc,keep	exhausted	18	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,1,conc,keep	exhausted	6	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,1,conc,keep	exhausted	3	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,1,conc,keep	exhausted	6	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,1,seq,keep	exhausted	14	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,1,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,conc,keep	exhausted	41	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,conc,keep	exhausted	10	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,conc,keep	exhausted	6	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,conc,keep	exhausted	3	task=0 ac=0 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,conc,keep	exhausted	12	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,conc,keep	exhausted	9	task=0 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,seq,keep	exhausted	29	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,1,final,2,seq,keep	exhausted	3	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	50	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	17	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	10	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	11	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	8	task=0 ac=0 b=2 keep_after=2 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	26	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	16	task=0 ac=1 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,conc,keep	exhausted	12	task=0 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,seq,keep	exhausted	40	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,seq,keep	exhausted	8	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,1,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	167	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	31	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	20	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	20	task=0 ac=0 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	21	task=0 ac=0 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	20	task=0 ac=0 b=2 keep_after=2 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	12	task=0 ac=0 b=4 keep_after=2 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	47	task=0 ac=1 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	40	task=0 ac=1 b=1 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	108	task=0 ac=2 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	36	task=0 ac=2 b=2 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,conc,keep	exhausted	24	task=0 ac=4 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,seq,keep	exhausted	134	task=0 ac=0 b=0 keep_after=0 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,seq,keep	exhausted	8	task=0 ac=0 b=0 keep_after=1 keep_miss_after=0 keep_miss=0
+spec,prod,2,final,2,seq,keep	exhausted	4	task=0 ac=0 b=0 keep_after=2 keep_miss_after=0 keep_miss=0

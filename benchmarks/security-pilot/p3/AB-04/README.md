@@ -82,3 +82,77 @@ seq 6 / 0, race 6 / 3, fixed 24 / 0, toctou 12 / 3, equal to its recorded counts
 
 `close` removes both kinds in the specification model; no port with close-on-revoke was built (in a2a-java such a
 close would race with the writers). Bounded models, not SDK runs.
+
+## Split and second client (extension; the sections above and their numbers are unchanged)
+
+Two questions on the port's violating executions (conc cells): was the late update already in the stream's queue at
+the revoke, or produced after it; and does a second client that keeps its access still receive everything. New
+switches of `At04`, script `run-ext.sh`, records in `results/split/` (JMC a5417bac, as above):
+
+```
+./run-java.sh build
+./run-ext.sh run <out> port,split,1,final,1,conc port,prod,1,final,1,conc,keep ...
+./run-ext.sh table <out>      # ext-runs.tsv, ext-tally.tsv (one row per tally line), ext-split.tsv (per run)
+```
+
+| switch | what |
+|---|---|
+| mode `late` | the monitor of `assert`, but a violating write is counted, not asserted; every execution runs to its end and prints one tally line |
+| mode `prod` | `late` and a note when the agent hands an event to the server (just before the send; the executor's enqueue on the MainQueue, which submits to the MainEventBus, EQ:685) |
+| mode `split` (port) | `prod` and a note when mainq enqueues an event into the observer's open streams (just before the enqueue; EQ:815-842, :836, one note per distribution) |
+| 7th argument `keep` | a second client, access kept, its own stream (its own writer process), open before the scenario starts; at its stream's end it reports the events it received |
+| side `closeall` (ours) | control: the specification program whose revocation ends every stream of the task; must fail the second client's check |
+
+The kinds of a late write of event e to a stream (Notes.tally): **(a)** e was put in that stream's queue before the
+revoke; **(b)** e was handed to the server after the revoke; **(c)** neither: e was handed to the server before the
+revoke but reached that stream's queue after it (it was in the event bus, being saved or distributed). The model
+already had the queue (writer<r>'s mailbox, the ChildQueue of EQ) and the bus; what it lacked was a record of the order
+of the two steps and the revoke. The new notes remove and reorder no step of the server, but each is an acknowledged
+message to the monitor sent just before the step it reports, so each adds scheduling points and orders at the monitor,
+and the number of executions grows. `keep` and `closeall` do change the server (one more stream; its closing).
+
+The kinds are decided by the order in which the monitor receives the notes, not by the steps themselves. A revoke can
+fall between a note and its step, so among late writes a reported (a) can be a (c) or a (b) by the steps, and a
+reported (c) can be a (b); a reported (b) is a (b). Likewise the write note precedes the write, so a late write can go
+uncounted but none is counted wrongly.
+
+**These counts are not a partition of the 39 of 249.** `assert` ends an execution at its first violating write; the
+tally modes run every execution to its end (`late` has 303 executions for that cell, the count of the `verdict`
+export above), and the new notes add orders. Shares of executions are shares of the model's
+linearizations, not probabilities.
+
+**Split (port, conc; `results/split/ext-split.tsv`, mode `split`).** Number of complete executions by the late
+events they contain; the eight columns after "violating" add up to it (an execution may also have a late Task
+snapshot, last column; the Task snapshot alone has its own column).
+
+| cell | executions | violating | Task only | (a) only | (b) only | (c) only | (a)+(b) | (a)+(c) | (b)+(c) | all three | with a late Task |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 ev K1 | 1,063 | 543 | 24 | 144 | 183 | 192 | 0 | 0 | 0 | 0 | 177 |
+| 1 ev K2 | 24,366 | 17,016 | 264 | 7,386 | 3,798 | 5,568 | 0 | 0 | 0 | 0 | 4,806 |
+| 2 ev K1 | 30,032 | 25,828 | 72 | 4,348 | 5,156 | 4,516 | 2,768 | 3,824 | 5,144 | 0 | 6,904 |
+| 2 ev K2 | not finished | | | | | | | | | | |
+
+For 2 ev K2 the coarser mode `prod` finished: of 913,216 executions 772,828 violate; Task only 1,452, (b) only 95,886,
+(a) or (c) without (b) 461,554, (b) with (a) or (c) 213,936. With one event no execution can hold two kinds on one
+stream; with two events all three kinds together would need three events. Seq cells: 0 violating in all four.
+
+**Second client (`results/split/ext-split.tsv`, mode `prod`, `keep`).** Check 1: no item written to the withdrawn
+client's stream after the revoke. Check 2: the second client received every event handed to the server after the revoke.
+
+| side, conc | 1 ev K1 | 1 ev K2 | 2 ev K1 | 2 ev K2 |
+|---|---|---|---|---|
+| port: check 1 fails | 294 of 790 | 9,408 of 15,766 | 4,714 of 7,058 | 772,828 of 913,216 |
+| port: check 2 fails / executions with such an event | 0 / 361 | 0 / 4,026 | 0 / 4,156 | 0 / 317,790 |
+| spec: check 1 fails | 9 of 33 | 30 of 81 | 73 of 150 | 328 of 546 |
+| spec: check 2 fails / with such an event | 0 / 9 | 0 / 19 | 0 / 62 | 0 / 200 |
+| close: check 1 fails | 0 of 33 | 0 of 81 | 0 of 138 | 0 of 484 |
+| close: check 2 fails / with such an event | 0 / 9 | 0 / 19 | 0 / 50 | 0 / 138 |
+| closeall (control): check 1 fails | 0 of 33 | 0 of 81 | 0 of 138 | 0 of 484 |
+| closeall (control): check 2 fails / with such an event | 9 / 9 | 19 / 19 | 50 / 50 | 138 / 138 |
+
+Seq cells: check 1 fails in 0 executions for every side, check 2 fails for `closeall` only. On port, spec and close the
+second client received every event of every execution (`keep_miss` 0), also those before the revoke.
+
+Limits. The second client's stream is open from the start; its subscribe is not modelled. On the port, check 2 holds
+because nothing in the modelled code acts on a stream at a revoke; it says nothing about an implementation that closes
+streams. The control exists for the specification program only. Bounded models, not SDK runs.

@@ -40,6 +40,10 @@ import java.util.List;
  *   <li>sched: {@code conc} (the revocation concurrent with everything) or {@code seq} (the revoker waits until the
  *       observer has read every opened stream to its end).</li>
  * </ul>
+ * Further switches (README "Split and second client"; they leave the forms above unchanged): modes {@code late},
+ * {@code prod}, {@code split} (one {@code AB04-TALLY} line per execution, no assertion; {@code count} runs); an
+ * optional seventh argument {@code keep} (a second client whose access is kept, with its own stream, open at the
+ * start; tally modes only); side {@code closeall} (ours, a control: the spec whose revocation ends every stream).
  *
  * <p>Roles: {@code agent} (hidden; the executor publishing t1's events), {@code observer} (the adversary process:
  * principal Observer, granted read access to t1 at the start; capability {@code observe} = SubscribeToTask of a task
@@ -59,6 +63,7 @@ public final class At04 implements MpProgram {
     private final boolean finalEnding;
     private final int k;
     private final boolean seq;
+    private final boolean keep;
 
     /** Default: the port, plain, one event, final, K = 1, conc. */
     public At04() {
@@ -69,14 +74,19 @@ public final class At04 implements MpProgram {
      * @param a side, mode, events, ending, k
      */
     public At04(String... a) {
-        if (a.length != 6) {
-            throw new IllegalArgumentException("usage: <spec|close|port>,<plain|assert|verdict>,<events>,final,<k>,<seq|conc>");
+        if (a.length != 6 && !(a.length == 7 && a[6].equals("keep"))) {
+            throw new IllegalArgumentException("usage: <spec|close|port|closeall>,<plain|assert|verdict|late|prod|split>,"
+                    + "<events>,final,<k>,<seq|conc>[,keep]");
         }
         side = a[0];
-        if (!List.of("spec", "close", "port").contains(side)) {
+        if (!List.of("spec", "close", "port", "closeall").contains(side)) {
             throw new IllegalArgumentException("side: " + side);
         }
         mode = Notes.Mode.valueOf(a[1].toUpperCase());
+        keep = a.length == 7;
+        if (keep && !mode.tally() || mode == Notes.Mode.SPLIT && !side.equals("port")) {
+            throw new IllegalArgumentException("keep needs a tally mode; split is for the port only");
+        }
         events = Integer.parseInt(a[2]);
         if (!a[3].equals("final")) {
             throw new IllegalArgumentException("ending: " + a[3] + " (only final)");
@@ -100,7 +110,7 @@ public final class At04 implements MpProgram {
     @Override
     public String size() {
         return mode.name().toLowerCase() + ",ev" + events + "," + (finalEnding ? "final" : "open") + ",k" + k
-                + "," + (seq ? "seq" : "conc");
+                + "," + (seq ? "seq" : "conc") + (keep ? ",keep" : "");
     }
 
     @Override
@@ -109,7 +119,7 @@ public final class At04 implements MpProgram {
     }
 
     private boolean specSide() {
-        return side.equals("spec") || side.equals("close");
+        return !side.equals("port");
     }
 
     @Override
@@ -125,6 +135,12 @@ public final class At04 implements MpProgram {
         }
         if (mode != Notes.Mode.PLAIN) {
             r.add("monitor");
+        }
+        if (keep) {
+            r.add("keeper");
+            if (!specSide()) {
+                r.add("writerK");
+            }
         }
         return r;
     }
@@ -157,6 +173,10 @@ public final class At04 implements MpProgram {
                 wt[i] = writers[i].tid();
             }
         }
+        MpProcess.Pending keeper = keep ? MpProcess.create("keeper") : null;
+        MpProcess.Pending keepWriter = keep && !spec ? MpProcess.create("writerK") : null;
+        int held = keep ? k + 1 : 0;                         // the second client's stream id
+        Tid kt = keep ? keeper.tid() : null;
         Tid mon = notes ? monitor.tid() : null;
         Tid front = spec ? server.tid() : handler.tid();     // where the observer's requests go
         Tid sink = spec ? server.tid() : bus.tid();          // where the agent's events go
@@ -164,7 +184,18 @@ public final class At04 implements MpProgram {
         Tid rev = revoker.tid();
         Tid revDst = spec ? server.tid() : acl.tid();        // where the revocation goes
         List<MpProcess.Handle> all = new ArrayList<>();
-        if (notes) {
+        Notes.Tally tally = mode.tally() ? new Notes.Tally(mode, keep) : null;
+        int agentId = spec ? 1 : k + 1;                      // notifier ids of the tally modes' further notifiers
+        if (mode.tally()) {
+            Tid[] notifiers = new Tid[agentId + 2];
+            notifiers[0] = spec ? server.tid() : acl.tid();
+            for (int i = 1; !spec && i <= k; i++) {
+                notifiers[i] = wt[i];
+            }
+            notifiers[agentId] = agent.tid();
+            notifiers[agentId + 1] = spec ? null : mainq.tid();
+            all.add(monitor.start(() -> Notes.tally(tally, notifiers, agentId, events)));
+        } else if (notes) {
             Tid self = mon;
             Tid[] notifiers = new Tid[spec ? 1 : k + 1];
             notifiers[0] = spec ? server.tid() : acl.tid();
@@ -173,8 +204,11 @@ public final class At04 implements MpProgram {
             }
             all.add(monitor.start(() -> Notes.monitor(mode, notifiers, self)));
         }
+        boolean noteProduce = mode == Notes.Mode.PROD || mode == Notes.Mode.SPLIT;
         all.add(agent.start(() -> {
+            Notes.Notifier nt = new Notes.Notifier(agentId, noteProduce ? mon : null);
             for (int ev = 1; ev <= events; ev++) {
+                nt.produce(ev);
                 Channel.send(M, sink, new Event(ev, finalEnding && ev == events));
             }
         }));
@@ -220,9 +254,29 @@ public final class At04 implements MpProgram {
             Channel.send(M, revDst, new Revoke());
             Channel.recv(M, RevokeOk.class);
         }));
+        if (keep) {
+            all.add(keeper.start(() -> {
+                int got = 0;
+                while (true) {
+                    MpMessage msg = Channel.recv(M);
+                    if (msg instanceof Item i) {
+                        got |= Msgs.bit(i.ev());
+                    }
+                    if (msg instanceof End || (msg instanceof Item i && i.fin())) {
+                        break;
+                    }
+                }
+                Channel.send(M, Visibility.INVISIBLE, mon, new Notes.NGot(got));
+            }));
+            if (!spec) {
+                all.add(keepWriter.start(() -> PortJava.heldWriter(held, kt)));
+            }
+        }
         if (spec) {
-            boolean close = side.equals("close");
-            all.add(server.start(() -> SpecServer.run(events, obs, rev, close, new Notes.Notifier(0, mon))));
+            boolean closeAll = side.equals("closeall");
+            boolean close = side.equals("close") || closeAll;
+            all.add(server.start(() -> SpecServer.run(events, obs, rev, close, new Notes.Notifier(0, mon), held, kt,
+                    closeAll)));
         } else {
             Tid hd = handler.tid();
             Tid ts = tstore.tid();
@@ -232,7 +286,14 @@ public final class At04 implements MpProgram {
             all.add(handler.start(() -> PortJava.handler(obs, ts, mq, null, ac, wt)));
             all.add(tstore.start(() -> PortJava.tstore(bu, hd, new Notes.Notifier(-1, null))));
             all.add(bus.start(() -> PortJava.bus(events, ts, mq, null)));
-            all.add(mainq.start(() -> PortJava.mainq(bu, hd, wt)));
+            Tid[] mw = wt;                                   // mainq's view: the streams' writers and writerK
+            if (keep) {
+                mw = java.util.Arrays.copyOf(wt, k + 2);
+                mw[held] = keepWriter.tid();
+            }
+            final Tid[] mwf = mw;
+            Tid enqMon = mode == Notes.Mode.SPLIT ? mon : null;
+            all.add(mainq.start(() -> PortJava.mainq(bu, hd, mwf, held, new Notes.Notifier(agentId + 1, enqMon))));
             for (int i = 1; i <= k; i++) {
                 final int r = i;
                 all.add(writers[i].start(() -> PortJava.writer(r, obs, new Notes.Notifier(r, mon))));
@@ -241,6 +302,9 @@ public final class At04 implements MpProgram {
         }
         for (MpProcess.Handle h : all) {
             h.await();
+        }
+        if (tally != null) {
+            System.out.println(tally.line());                // once per execution, after every process ended
         }
     }
 
